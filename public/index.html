@@ -5073,6 +5073,7 @@ function npcDecay(){
     me.fortuneDay = today; const F = ['동쪽 시장에서 작은 행운이 기다려요', '호숫가에서 반가운 얼굴을 만나요', '오늘 고른 선물은 마음에 쏙 들 거예요', '길을 잃어도 괜찮아요, 별이 다시 알려 줘요', '조용한 곳에서 좋은 생각이 떠올라요'];
     me.coin += 20; save(); setTimeout(() => toast(`${nameVar(npcGet('stella'))}의 운세: ${F[hash32(today) % F.length]} (+20G)`), 2500); }
 }
+var storyFree = true;   // 마지막 날: 메인 · 서브 이야기를 날씨 · 시간대 · 하루 제한 없이 쭉 (관리자가 story/free = false 로 끄면 원래대로)
 const romanceOn = id => !!(uid && npcOver.__romance && npcOver.__romance[id] === uid);   // 관리자가 정한 한 명에게만 연애 이야기 (npcs/__romance/<npc> = 학생 uid)
 const flagOn = f => { const r = /^([a-z]+)_romance$/.exec(f); if (r) return romanceOn(r[1]); const m = /^([a-z]+)_h(\d+)$/.exec(f); if (m) return !!me.npc?.[m[1]]?.seen?.[m[2]];
   const c = /^([a-z]+)_was_cold$/.exec(f); if (c) return !!me.npc?.[c[1]]?.cold; return !!me.nflag?.[f]; };
@@ -5083,21 +5084,23 @@ function evCond(id){   // 오늘 열 수 있는 다음 이벤트 (장소 빼고 
   const ev = NL.evs[id + ':' + k]; if (ev === undefined){ npcEvent(id, k).then(() => syncNpcs()); return null; }
   if (!ev) return null;
   const st = npcSt(id), c = ev.conditions || {};
-  if (hearts(id) < (c.minHeart || k) || st.ev === todayKey()) return null;
-  if (c.time && c.time.length && !c.time.includes(bandNow())) return null;
-  if (c.weather && c.weather.length && !c.weather.includes(weatherToday())) return null;
-  if (c.moon === 'full' && !isFullMoon()) return null;
-  if (c.dow && c.dow.length && !c.dow.includes(kNow().getDay())) return null;
+  if (hearts(id) < (c.minHeart || k)) return null;
+  const free = typeof storyFree !== 'undefined' && storyFree;   // 마지막 날: 날씨 · 시간대 · 달 · 요일 · 하루 한 번 · 며칠 뒤 조건 없이
+  if (!free && st.ev === todayKey()) return null;
+  if (!free && c.time && c.time.length && !c.time.includes(bandNow())) return null;
+  if (!free && c.weather && c.weather.length && !c.weather.includes(weatherToday())) return null;
+  if (!free && c.moon === 'full' && !isFullMoon()) return null;
+  if (!free && c.dow && c.dow.length && !c.dow.includes(kNow().getDay())) return null;
   if (c.story && !(typeof storyCh !== 'undefined' && storyCh[c.story]?.done)) return null;
   if ((c.after || []).some(a => { const [o, h] = a.split(':'); return !me.npc?.[o]?.seen?.[h]; })) return null;
-  if (c.afterDays && daysSince(st.evDay) < c.afterDays) return null;
+  if (!free && c.afterDays && daysSince(st.evDay) < c.afterDays) return null;
   return { k, ev };
 }
 // 숨바꼭질 이벤트 (나비 ♥7): 조건이 되면 며칠 동안 루틴에서 사라지고, 그 장소에서만 찾을 수 있어요
 function hideState(id){
   const k = nextHeart(id), ev = k && NL.evs[id + ':' + k], h = ev?.conditions?.hidden; if (!h) return null;
   const st = npcSt(id), c = ev.conditions;
-  if (!st.hide){ if (hearts(id) < c.minHeart || daysSince(st.evDay) < (c.afterDays || 0)) return null; st.hide = { k, d: todayKey() }; save(); }
+  if (!st.hide){ if (hearts(id) < c.minHeart || (!(typeof storyFree !== 'undefined' && storyFree) && daysSince(st.evDay) < (c.afterDays || 0))) return null; st.hide = { k, d: todayKey() }; save(); }
   if (daysSince(st.hide.d) >= (h.days || 3)){   // 못 찾았어요
     st.seen[k] = 'fail'; heartBackup(id, k, 'fail'); st.ev = todayKey(); st.evDay = todayKey(); st.hide = null; st.failK = k; npcAddA(id, h.fail || -50); save(); return null; }
   return { k, ev };
@@ -5196,7 +5199,7 @@ async function npcMenu(n, line){
   const e = evCond(n.id), here = e && (e.ev.conditions.location === 'any' || npcSpot(n)?.pid === e.ev.conditions.location);
   const hd = hideState(n.id);
   if (hd){ npcPanel(n, '.......', `<button class="btn sm go" data-nx="ev" data-k="${hd.k}"> ♥${hd.k} 「${esc(fillVars(hd.ev.title, n.id))}」</button>`); npcUI().dataset.id = n.id; return; }
-  const talked = st.t === todayKey(), gifted = st.g === todayKey();
+  const fr = typeof storyFree !== 'undefined' && storyFree, talked = !fr && st.t === todayKey(), gifted = !fr && st.g === todayKey();
   const why = !here ? evWhyNot(n.id) : null;
   npcPanel(n, esc(line || (typeof COLD !== 'undefined' && COLD.line(n)) || (typeof CAT !== 'undefined' && CAT.line(n)) || (typeof grHiLine === 'function' && grHiLine(n)) || (typeof HIB !== 'undefined' && HIB.line(n)) || npcLine(n)) + (why ? `<span class="evwhy">${esc(why)}</span>` : ''),
     `${here ? `<button class="btn sm go" data-nx="ev" data-k="${e.k}"> ♥${e.k} 「${esc(fillVars(e.ev.title, n.id))}」</button>` : ''}<button class="btn sm ${talked ? '' : 'go'}" data-nx="talk">대화${talked ? ' (오늘 함)' : ''}</button><button class="btn sm ${gifted ? '' : 'go'}" data-nx="gift">선물${gifted ? ' (오늘 줌)' : ''}</button><button class="btn sm" data-nx="story">이야기</button>${typeof blnNpcBtn === 'function' ? blnNpcBtn(n) : ''}${typeof grNpcBtn === 'function' ? grNpcBtn(n) : ''}${n.id === 'leo' && typeof knLeoBtn === 'function' ? knLeoBtn() : ''}${n.id === 'mandi' && typeof bqMandiBtn === 'function' ? bqMandiBtn() : ''}${n.id === 'batri' && typeof ltBatriBtn === 'function' ? ltBatriBtn() : ''}${n.id === 'madeleine' && typeof CK !== 'undefined' ? CK.madBtn() : ''}${n.id === 'sera' && typeof nbSeraBtn === 'function' ? nbSeraBtn() : ''}${typeof STK !== 'undefined' ? STK.npcBtn(n) : ''}${n.id === 'batri' && typeof HIB !== 'undefined' ? HIB.batriBtn() : ''}${typeof COLD !== 'undefined' ? COLD.npcBtn(n) : ''}`);
@@ -5206,7 +5209,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-nx]'); if (!b || !npcUI().contains(b)) return;
   const n = npcGet(npcUI().dataset.id); if (!n) return npcClose(); const st = npcSt(n.id), act = b.dataset.nx;
   if (act === 'close') return npcClose();
-  if (act === 'talk'){ prankEv('talk', { id: n.id }); const cl = (typeof COLD !== 'undefined' && COLD.line(n)) || (typeof CAT !== 'undefined' && CAT.line(n)); if (st.t === todayKey()) return npcMenu(n, cl || npcLine(n)); st.t = todayKey(); npcAddA(n.id, 30); save(); syncNpcs(); return npcMenu(n, cl || npcLine(n)); }
+  if (act === 'talk'){ prankEv('talk', { id: n.id }); const cl = (typeof COLD !== 'undefined' && COLD.line(n)) || (typeof CAT !== 'undefined' && CAT.line(n)); if (st.t === todayKey() && !storyFree) return npcMenu(n, cl || npcLine(n)); st.t = todayKey(); npcAddA(n.id, 30); save(); syncNpcs(); return npcMenu(n, cl || npcLine(n)); }
   if (act === 'gift'){ npcClose(); npcGiftId = n.id; return openSheet('home', 'npcgift'); }
   if (act === 'story'){ npcClose(); npcGiftId = n.id; return openSheet('home', 'npcstory'); }
   if (act === 'knit'){ npcClose(); return knLeo(); }
@@ -5238,9 +5241,9 @@ function giftLine(ls, k, named, kind){
 window.__giftLine = giftLine;   // 시험용
 function renderNpcGift(){
   const n = npcGet(npcGiftId); if (!n) return closeSheet();
-  const st = npcSt(n.id), h = hearts(n.id), done = st.g === todayKey(), P = npcProf(n.id), likes = P.likes || n.likes || [], dislikes = P.dislikes || n.dislikes || [];
+  const st = npcSt(n.id), h = hearts(n.id), done = !storyFree && st.g === todayKey(), P = npcProf(n.id), likes = P.likes || n.likes || [], dislikes = P.dislikes || n.dislikes || [];
   const items = [...new Set([...POTIONS, ...MATS, ...CATCH, ...DISHES])].filter(k => me.inv[k] > 0);
-  frame(null, `${esc(n.name)}에게 선물`, `${heartBar(h)} · 하루 한 번`, `${hint(npcMsg, '')}
+  frame(null, `${esc(n.name)}에게 선물`, `${heartBar(h)}${storyFree ? '' : ' · 하루 한 번'}`, `${hint(npcMsg, '')}
     <div class="pal">${items.map(k => `<button class="cell" style="width:52px;min-height:52px;padding:0" data-ngive="${k}" ${done ? 'disabled' : ''}>${ic(k)}<span class="n">${me.inv[k]}</span></button>`).join('') || '<div class="hint">줄 수 있는 물건이 없어요</div>'}</div>${typeof knGiftHTML === 'function' ? knGiftHTML(n) : ''}${typeof krGiftHTML === 'function' ? krGiftHTML(n) : ''}${typeof bqGiftHTML === 'function' ? bqGiftHTML(n) : ''}${typeof CK !== 'undefined' ? CK.giftHTML(n) : ''}${backBtn}`);
   $('#back').onclick = closeSheet; on('[data-kngive]', b => { npcMsg = ''; knGive(n, +b.dataset.kngive); }); on('[data-krgive]', b => { npcMsg = ''; krGive(n, +b.dataset.krgive); }); on('[data-bqgive]', b => { npcMsg = ''; bqGive(n, +b.dataset.bqgive); }); on('[data-ckgive]', b => { npcMsg = ''; CK.give(n, +b.dataset.ckgive); });
   on('[data-ngive]', b => { const k = b.dataset.ngive; if (done || !(me.inv[k] > 0)) return; me.inv[k]--; st.g = todayKey();
@@ -5936,7 +5939,7 @@ function storyNpcs(){ return [];   // 옛 반 전체 이야기는 메인 의뢰�
   const out = []; for (let c = 1; c <= (storyLive.ch || 0); c++){ const S = STORY[c - 1]; if (S) out.push({ ...S.npc, main: c, h: 26 }); } return out; }
 function storyListen(){
   if (solo || !F || !db || storyOff) return;
-  storyOff = F.onValue(F.ref(db, 'story'), s => { const v = s.val() || {}; storyLive = v.live || { ch: 0 }; storyCh = v.ch || {}; const rel = v.mq && +v.mq.n >= 0 ? +v.mq.n : 0; if (rel !== mqRel){ mqRel = rel; if (typeof mqTick === 'function' && me) mqTick(); } wxForce = v.wx || null; bandForce = v.band || null; npcSig = ''; syncNpcs(); storyCheck(); });
+  storyOff = F.onValue(F.ref(db, 'story'), s => { const v = s.val() || {}; storyLive = v.live || { ch: 0 }; storyCh = v.ch || {}; storyFree = v.free !== false; const rel = v.mq && +v.mq.n >= 0 ? +v.mq.n : 0; if (rel !== mqRel){ mqRel = rel; if (typeof mqTick === 'function' && me) mqTick(); } wxForce = v.wx || null; bandForce = v.band || null; npcSig = ''; syncNpcs(); storyCheck(); });
 }
 // 새로 열린 장·끝난 단계·끝난 장면을 아직 안 봤으면 보여 줘요 (접속하자마자도)
 function storyCheck(){
@@ -17914,8 +17917,11 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function adminByeHTML(){ const v = AD.bye || {};
   return `<div class="adcard sdad"><div class="abhead"><b>서비스 종료 인사</b>${v.on ? '<button class="btn sm" data-byea="off">끄기</button>' : '<button class="btn sm go" data-byea="on">서비스 종료 화면 켜기</button>'}</div>
     <div class="abchips"><span>${v.on ? `켜짐 · ${new Date(v.at).toLocaleString('ko-KR')}` : '꺼짐'}</span></div>
-    <div class="s">켜면 접속한 학생 모두에게 마지막 인사 장면과 작별 화면이 나와요. 장면은 처음 한 번만, 다음 접속부터는 작별 화면만 나와요.</div></div>`; }
+    <div class="s">켜면 접속한 학생 모두에게 마지막 인사 장면과 작별 화면이 나와요. 장면은 처음 한 번만, 다음 접속부터는 작별 화면만 나와요.</div></div>
+  <div class="adcard sdad"><div class="abhead"><b>이야기 제한 풀기</b>${(AD.story || {}).free === false ? '<button class="btn sm go" data-byea="free1">풀기</button>' : '<button class="btn sm" data-byea="free0">원래대로</button>'}</div>
+    <div class="abchips"><span>${(AD.story || {}).free === false ? '원래대로 (날씨 · 시간대 · 하루 제한 있음)' : '풀림 · 메인 · 서브 이야기를 쭉 볼 수 있어요'}</span></div></div>`; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-byea]'); if (!b || !F || !db) return;
+  if (b.dataset.byea === 'free0' || b.dataset.byea === 'free1') return F.update(F.ref(db, 'story'), { free: b.dataset.byea === 'free1' }).then(() => toast(b.dataset.byea === 'free1' ? '이야기 제한을 풀었어요' : '이야기 제한을 원래대로 했어요'));
   if (b.dataset.byea === 'on'){ if (confirm('서비스 종료 인사를 켤까요? 접속한 학생 모두에게 바로 나와요.')) F.set(F.ref(db, 'bye'), { on: true, at: Date.now() }).then(() => toast('서비스 종료 인사를 켰어요')); }
   else F.set(F.ref(db, 'bye'), { on: false, at: Date.now() }).then(() => toast('서비스 종료 인사를 껐어요')); });
 const mqPlace = pl => { if (!pl) return null; if (typeof pl === 'string'){ const p = NL.places[pl]; return p ? { map: p.map, x: p.x, y: p.y } : null; } return pl.place ? { ...mqPlace(pl.place), ...(pl.x !== undefined ? { x: pl.x, y: pl.y } : {}) } : pl; };
@@ -17928,14 +17934,14 @@ function mqTick(){
   if (s.q){ if (s.ph === 'arrive') mqArrive(); else mqCheck(); mqDeadline(); mqRegive(); mqMarks(); return; }   // 재료를 써 버렸거나 되돌려졌으면 캐는 곳이 다시 떠요
   const next = MQ.list.find(id => !s.done[id]); if (!next) return; const q = MQ.q[next]; if (!q) return;
   const u = q.unlock || {}; if (u.afterQuest && !s.done[u.afterQuest]) return;
-  if (MQ.list.indexOf(next) + 1 > mqRel) return;   // 관리자가 송출한 장까지만. 앞 장을 끝낸 사람은 송출되는 즉시, 송출 뒤에 끝내면 바로 다음 손님이 와요
+  if (!storyFree && MQ.list.indexOf(next) + 1 > mqRel) return;   // 관리자가 송출한 장까지만. 앞 장을 끝낸 사람은 송출되는 즉시, 송출 뒤에 끝내면 바로 다음 손님이 와요
   s.q = next; s.st = 1; s.ph = 'arrive'; s.prog = {}; s.dl = null; save(); mqArrive();
 }
 // 앞 장면에서 받은 이야기 물건을 (진행이 되돌려져서) 잃어버렸으면 다시 줘요: 단계의 regive = { 아이템: 개수 }
 function mqRegive(){ const s = mqState(), st = mqStage(); if (s.ph !== 'go' || !st || !st.regive || !(st.objectives || []).some((o, i) => o.type === 'craft' && !mqObjState(o, i).done)) return; Object.entries(st.regive).forEach(([k, n]) => { if ((me.inv[k] || 0) < n){ mqGive(k, n - (me.inv[k] || 0)); save(); toast(`${ITEM[k] || k}${josa(ITEM[k] || k, '을', '를')} 다시 챙겼어요`); } }); }
 let mqArriving = false;
 const MQ_DAY_MAX = 3;   // 하루에 받을 수 있는 이야기 의뢰 단계 수
-const mqDayFull = () => { const d = mqState().dd; return !!d && d.d === todayKey() && d.n >= MQ_DAY_MAX; };
+const mqDayFull = () => { if (storyFree) return false; const d = mqState().dd; return !!d && d.d === todayKey() && d.n >= MQ_DAY_MAX; };
 async function mqArrive(){
   const s = mqState(), q = mqQuest(); if (!q || s.ph !== 'arrive' || mqDayFull() || tutOn() || mqArriving || xRunNow() || evOn || sheetOn || (typeof sgOn !== 'undefined' && sgOn) || $('#storyui').classList.contains('on') || $('#npcui').classList.contains('on') || (World.cutBusy && World.cutBusy())) return;
   mqArriving = true;
@@ -17993,7 +17999,7 @@ function mqObjState(o, i){   // → { done, cur, need, text, hint }
   if (t === 'talk'){ const d = !!P['talk:' + (o.who)], nm = mqName(o.who) === o.who ? (npcGet(o.who)?.name || townName(o.who)) : mqName(o.who); return { done: d, cur: d ? 1 : 0, need: 1, text: `${withJosa(nm, '과', '와')} 이야기하기`, hint: h || (TOWNS.some(x => x.id === o.who) ? `${townWhere(o.who)}에 있어요` : o.where ? `${NL.places[o.where]?.name || ''}에 있어요` : '') }; }
   if (t === 'clue'){ const cur = (o.spots || []).filter(sp => P['clue:' + sp.id]).length, n = o.count || (o.spots || []).length; return { done: cur >= n, cur, need: n, text: `${o.text || '단서'} ${n}개 찾기`, hint: h || (o.spots || []).filter(sp => !P['clue:' + sp.id]).slice(0, 2).map(sp => sp.hint || NL.places[sp.place]?.name || '').filter(Boolean).join(' · ') }; }
   if (t === 'puzzle'){ const d = !!P['puzzle:' + i]; return { done: d, cur: d ? 1 : 0, need: 1, text: o.text || (o.kind === 'stars' ? '별자리 잇기' : '순서 맞추기'), hint: h || '일지에서 「풀기」를 눌러요' }; }
-  if (t === 'wait_moon'){ const d = moonNow() === o.moon || !!P['moon:' + i]; return { done: d, cur: d ? 1 : 0, need: 1, text: `${MOON_KO[o.moon]}까지 기다리기`, hint: h || `지금은 ${MOON_KO[moonNow()]}이에요` }; }
+  if (t === 'wait_moon'){ const d = storyFree || moonNow() === o.moon || !!P['moon:' + i]; return { done: d, cur: d ? 1 : 0, need: 1, text: `${MOON_KO[o.moon]}까지 기다리기`, hint: h || `지금은 ${MOON_KO[moonNow()]}이에요` }; }
   if (t === 'defend'){ const d = !!P['defend:' + i]; return { done: d, cur: d ? 1 : 0, need: 1, text: o.text || '등불 지키기', hint: h || (o.place ? `${NL.places[o.place]?.name || ''}에서 시작해요` : '') }; }
   if (t === 'choice'){ const d = (o.flags || []).some(f => flagOn(f)); return { done: d, cur: d ? 1 : 0, need: 1, text: o.text || '마음을 정하기', hint: h || `${mqName(mqQuest()?.client)}에게 말을 걸어요` }; }
   return { done: true, cur: 1, need: 1, text: t, hint: '' };
@@ -18004,9 +18010,9 @@ function mqCheck(quiet){
   const objs = mqObjs(); if (!objs.length) return;
   // 가 보기 목표: 지금 있는 곳
   objs.forEach((o, i) => { if (o.type === 'visit' && !s.prog['visit:' + i]){ const p = NL.places[o.place]; if (!p) return; const here = World.where && World.where() === p.map && World.myPos && (() => { const m = World.myPos(); return Math.hypot(m.x - p.x, m.y - p.y) <= (p.r || 2) + 3; })();
-    const ok = here && (!o.time || o.time.includes(bandNow())) && (!o.weather || o.weather.includes(weatherToday())) && (!o.moon || moonNow() === o.moon);
+    const ok = here && (storyFree || ((!o.time || o.time.includes(bandNow())) && (!o.weather || o.weather.includes(weatherToday())) && (!o.moon || moonNow() === o.moon)));
     if (ok){ s.prog['visit:' + i] = 1; toast(`${fillVars(p.name)}에 왔어요 ✓`); save(); } }
-    if (o.type === 'wait_moon' && !s.prog['moon:' + i] && moonNow() === o.moon){ s.prog['moon:' + i] = 1; save(); } });
+    if (o.type === 'wait_moon' && !s.prog['moon:' + i] && (storyFree || moonNow() === o.moon)){ s.prog['moon:' + i] = 1; save(); } });
   const all = objs.every((o, i) => mqObjState(o, i).done);
   if (all){ s.ph = 'ready'; save(); syncNpcs(); if (World.setMarks) mqSetMarks([]); toast(`목표를 다 했어요! ${mqName(mqQuest().client)}에게 알려요`); if (sheetOn && sub === 'journal') render(); }
 }
@@ -18103,7 +18109,7 @@ function mqJournalHTML(){
   const past = MQ.list.filter(id => s.done[id]).map(id => { const P = MQ.q[id]; return `<button class="tag jn-past" data-mqre="${id}">${P.order}. ${esc(P.name)} ✔</button>`; }).join('');
   if (!q){ const nextId = MQ.list.find(id => !s.done[id]), nq = nextId && MQ.q[nextId];
     let when = '아직 손님이 오지 않았어요';
-    if (nq){ when = n >= 7 ? '일곱 등불의 의뢰를 모두 끝냈어요' : MQ.list.indexOf(nextId) + 1 > mqRel ? '다음 이야기는 곧 열려요' : '곧 다음 손님이 학교에 와요'; }
+    if (nq){ when = n >= 7 ? '일곱 등불의 의뢰를 모두 끝냈어요' : !storyFree && MQ.list.indexOf(nextId) + 1 > mqRel ? '다음 이야기는 곧 열려요' : '곧 다음 손님이 학교에 와요'; }
     return `<section class="sec">${secH('메인 이야기', n ? `${n} / 7 의뢰` : '')}${sky}<div class="hint ${nq ? 'on' : ''}">${when}</div>${past ? `<div class="jn-tags">${past}</div>` : ''}${n >= 7 ? '<div class="hint on">등불자리 옆에, 처음 보는 희미한 별 하나가 떠 있어요.......</div><button class="btn go" id="endRe">엔딩 다시 보기</button>' : ''}</section>`; }
   const c = mqClient(q), st = mqStage(), objs = mqObjs();
   const head = `<div class="jn-npc"><div class="npcf">${mqFace(q.client)}</div><div class="main"><b>${q.order}. ${esc(q.name)}</b><span class="d">${esc(mqName(q.client))} · ${esc(c.title || '')} · ${s.st} / 5 단계</span></div></div>`;
