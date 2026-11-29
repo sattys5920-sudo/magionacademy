@@ -1,5 +1,5 @@
 // 책 맞추기 빛나기: sh tools/ui_mock.sh /home/user/magionacademy 8822 && node tools/bm_glow_test.js
-//   한 쪽이 다 맞으면 그 쪽 단어가 금빛으로 빛나요 · 하나라도 틀리면 안 빛나요 · 고른 글자 테두리 · 친구가 놓은 칸 표시 (스크린숏 tools/shot_bm_glow.png)
+//   제자리에 들어간 단어는 하나씩 금빛으로 빛나요 · 틀린 칸은 안 빛나요 · 고른 글자 테두리 · 친구가 놓은 칸 표시 (스크린숏 tools/shot_bm_glow.png)
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 const seed = eval('(' + fs.readFileSync(__dirname + '/../tests/ui.spec.js', 'utf8').match(/const seed = (\{.*\});\n/)[1] + ')');
 seed.players.me1.bm = { met: 1 };
@@ -19,7 +19,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else fail++; conso
   await ev(`F.set(F.ref(db, 'bm/ctl'), { open: true, id: 1, at: now2() })`); await ev(`F.set(F.ref(db, 'bm/got'), ${JSON.stringify(got)})`); await ev(`F.set(F.ref(db, 'bm/place'), ${JSON.stringify(pl)})`); await p.waitForTimeout(600);
   await ev(`(BM.open('book'), 1)`); await p.waitForTimeout(800);
   const glow = () => ev(`getComputedStyle(document.querySelector('#bmv .bmslot.on')).boxShadow`);
-  ok(!/255, 216, 102/.test(await glow()), '하나 틀리면 안 빛나요');
+  ok(!/255, 216, 102/.test(await glow()), '틀린 칸은 안 빛나요');
+  ok(await ev(`/255, 216, 102/.test(getComputedStyle(document.querySelectorAll('#bmv .bmslot.on')[1]).boxShadow)`), '제자리에 들어간 단어는 하나씩 빛나요');
   ok(await ev(`/90, 120, 200/.test(getComputedStyle(document.querySelector('#bmv .bmslot.bmfr')).boxShadow)`), '친구가 놓은 칸 표시');
   await ev(`F.set(F.ref(db, 'bm/place/${wrongK}'), ${JSON.stringify({ ...pl[wrongK], w: right })})`); await p.waitForTimeout(800);
   ok(/255, 216, 102/.test(await glow()), '다 맞으면 금빛으로 빛나요');
