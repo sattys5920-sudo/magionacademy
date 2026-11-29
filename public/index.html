@@ -17885,13 +17885,15 @@ async function playEnding(o = {}){
   if (card) await card;
   World.zoomStep(lv0 - 2);
 }
-// ===== 서비스 종료 인사: 관리자가 bye = { on, at } 를 켜면 접속할 때마다 → 모두 모여 축하하는 장면 → Cures, Cares, Mentors → 작별 화면 =====
+// ===== 서비스 종료 인사: 관리자가 bye = { on, at } 를 켜면 → 처음 한 번은 모두 모여 축하하는 장면 → Cures, Cares, Mentors → 작별 화면 · 다음 접속부터는 작별 화면만 (me.byeSeen) =====
 let byeV = null, byeBusy = false, byeShown = 0;
 function byeListen(){ GDB.on('bye', v => { byeV = v || null; if (!(byeV && byeV.on)) $('#byefin')?.remove(); byeTry(); }); setInterval(byeTry, 3000); }
 async function byeTry(){
   if (!byeV || !byeV.on || byeBusy || byeShown === byeV.at || !me || !(World.meAt && World.meAt()) || (World.cutBusy && World.cutBusy())) return;
-  byeBusy = true; byeShown = byeV.at;
-  try { closeSheet(); npcClose(); $('#grx')?.remove(); await playEnding({ text: '등불을 끄기 전, 마지막 밤', all: true }); } catch(e){ console.error(e); }
+  byeBusy = true; byeShown = byeV.at; const again = byeTry.again; byeTry.again = false;
+  if (me.byeSeen !== byeV.at || again){   // 연출은 처음 한 번만 (다시 접속하면 작별 화면만) · 「한 번 더 보기」는 다시
+    try { closeSheet(); npcClose(); $('#grx')?.remove(); await playEnding({ text: '등불을 끄기 전, 마지막 밤', all: true }); } catch(e){ console.error(e); }
+    me.byeSeen = byeV.at; save(); }
   byeBusy = false; byeFinal();
 }
 function byeFinal(){
@@ -17908,11 +17910,11 @@ function byeFinal(){
   document.body.appendChild(o); sfx('sparkle');
   L.forEach((x, k) => { if (!x.av) return; World.Avatar.need(x.av).then(() => { const S = World.Avatar.compose(x.av), c = document.createElement('canvas'); c.width = World.Avatar.FW; c.height = World.Avatar.FH; c.getContext('2d').drawImage(S, 0, 0, c.width, c.height, 0, 0, c.width, c.height); const el = o.querySelector(`[data-byek="${k}"]`); if (el) el.appendChild(c); }).catch(() => {}); });
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bye]'); if (!b) return; $('#byefin')?.remove(); if (b.dataset.bye === 'again'){ byeShown = 0; byeTry(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bye]'); if (!b) return; $('#byefin')?.remove(); if (b.dataset.bye === 'again'){ byeShown = 0; byeTry.again = true; byeTry(); } });
 function adminByeHTML(){ const v = AD.bye || {};
   return `<div class="adcard sdad"><div class="abhead"><b>서비스 종료 인사</b>${v.on ? '<button class="btn sm" data-byea="off">끄기</button>' : '<button class="btn sm go" data-byea="on">서비스 종료 화면 켜기</button>'}</div>
     <div class="abchips"><span>${v.on ? `켜짐 · ${new Date(v.at).toLocaleString('ko-KR')}` : '꺼짐'}</span></div>
-    <div class="s">켜면 접속한 학생 모두에게 마지막 인사 장면과 작별 화면이 나와요. 접속할 때마다 다시 나와요.</div></div>`; }
+    <div class="s">켜면 접속한 학생 모두에게 마지막 인사 장면과 작별 화면이 나와요. 장면은 처음 한 번만, 다음 접속부터는 작별 화면만 나와요.</div></div>`; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-byea]'); if (!b || !F || !db) return;
   if (b.dataset.byea === 'on'){ if (confirm('서비스 종료 인사를 켤까요? 접속한 학생 모두에게 바로 나와요.')) F.set(F.ref(db, 'bye'), { on: true, at: Date.now() }).then(() => toast('서비스 종료 인사를 켰어요')); }
   else F.set(F.ref(db, 'bye'), { on: false, at: Date.now() }).then(() => toast('서비스 종료 인사를 껐어요')); });
