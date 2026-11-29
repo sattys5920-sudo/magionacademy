@@ -16111,7 +16111,9 @@ const BM = (() => {
       <div class="bmtray"><div class="bmtrh"><input id="bmq" placeholder="글자 찾기" value="${esc(W.q)}" aria-label="글자 찾기"><span>반 전체 ${gotN()} / ${ALL.length}</span></div>
         <div class="bmtrw" id="bmtray">${trayHTML()}</div></div>`;
   }
-  function trayHTML(){ const list = ALL.filter((w, i) => got[i] && (!W.q || w.includes(W.q))).sort((a, b) => a.localeCompare(b, 'ko')); return list.map(w => tile(w, `bmflap ${W.sel === w ? 'bmsel' : ''}`, `data-bmw="${esc(w)}"`)).join('') || `<p class="empty">${W.q && gotN() ? '그 글자가 든 단어가 없어요' : '아직 모인 글자가 없어요. 채집 · 낚시를 해 봐요'}</p>`; }
+  const NEED = {}; SL.forEach(p => p.forEach(t => { if (t.w) NEED[t.w] = (NEED[t.w] || 0) + 1; }));   // 책에 그 단어가 들어갈 칸 수
+  function trayHTML(){ const used = {}; Object.values(place).forEach(o => { const w = o && ALL[o.w]; if (w !== undefined) used[w] = (used[w] || 0) + 1; });   // 책에 다 놓은 단어는 아래 목록에서 빠져요 (칸을 눌러 빼면 돌아와요)
+    const list = ALL.filter((w, i) => got[i] && (used[w] || 0) < (NEED[w] || 1) && (!W.q || w.includes(W.q))).sort((a, b) => a.localeCompare(b, 'ko')); return list.map(w => tile(w, `bmflap ${W.sel === w ? 'bmsel' : ''}`, `data-bmw="${esc(w)}"`)).join('') || `<p class="empty">${gotN() ? (W.q ? '그 글자가 든 단어가 없어요' : '모은 글자를 다 놓았어요') : '아직 모인 글자가 없어요. 채집 · 낚시를 해 봐요'}</p>`; }
   function bagHTML(){
     const M = mine();
     return sec('내가 찾은 글자', `<div class="bagg">${M.map(w => tile(w, `bmbob bmflap ${W.fresh === w ? 'bmnew' : ''}`)).join('') || '<p class="empty">아직 없어요</p>'}</div>`, `<span class="aside">${M.length} 개</span>`)

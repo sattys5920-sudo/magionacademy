@@ -1,5 +1,5 @@
 // 책 맞추기 빛나기: sh tools/ui_mock.sh /home/user/magionacademy 8822 && node tools/bm_glow_test.js
-//   제자리에 들어간 단어는 하나씩 금빛으로 빛나요 · 틀린 칸은 안 빛나요 · 고른 글자 테두리 · 친구가 놓은 칸 표시 (스크린숏 tools/shot_bm_glow.png)
+//   제자리에 들어간 단어는 하나씩 금빛으로 빛나요 · 틀린 칸은 안 빛나요 · 책에 놓은 단어는 아래 목록에서 빠져요 · 고른 글자 테두리 · 친구가 놓은 칸 표시 (스크린숏 tools/shot_bm_glow.png)
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 const seed = eval('(' + fs.readFileSync(__dirname + '/../tests/ui.spec.js', 'utf8').match(/const seed = (\{.*\});\n/)[1] + ')');
 seed.players.me1.bm = { met: 1 };
@@ -25,6 +25,12 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else fail++; conso
   await ev(`F.set(F.ref(db, 'bm/place/${wrongK}'), ${JSON.stringify({ ...pl[wrongK], w: right })})`); await p.waitForTimeout(800);
   ok(/255, 216, 102/.test(await glow()), '다 맞으면 금빛으로 빛나요');
   ok(await ev(`document.querySelector('#bmv .pnav button.ok') !== null`), '쪽 번호 금테');
+  const placedW = SL[0].filter(t => t.w).map(t => t.w), need = {}; SL.forEach(pg => pg.forEach(t => { if (t.w) need[t.w] = (need[t.w] || 0) + 1; }));
+  const gone = placedW.filter(w => need[w] === 1), stay = ALL.filter(w => !placedW.includes(w));
+  const trayW = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('#bmtray [data-bmw]')].map(e => e.dataset.bmw))`));
+  ok(gone.length && gone.every(w => !trayW.includes(w)) && stay.slice(0, 20).every(w => trayW.includes(w)), `책에 놓은 단어 ${gone.length} 개는 아래 목록에서 빠졌어요 · 안 놓은 단어는 그대로`);
+  await ev(`(document.querySelector('#bmv [data-slot="${wrongK.split('_')[1]}"]').click(), 1)`); await p.waitForTimeout(500);
+  ok(await ev(`[...document.querySelectorAll('#bmtray [data-bmw]')].some(e => e.dataset.bmw === ${JSON.stringify(ALL[right])})`) || need[ALL[right]] > 1, '칸을 눌러 빼면 목록에 돌아와요');
   await ev(`(document.querySelector('#bmv [data-bmpg="1"]').click(), 1)`); await p.waitForTimeout(400);
   const t = await p.$('#bmtray [data-bmw]'); const bx = await t.boundingBox(); await p.mouse.click(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.waitForTimeout(400);
   ok(await ev(`getComputedStyle(document.querySelector('#bmtray .bmwd.bmsel')).outlineStyle === 'solid'`), '고른 글자 테두리');
