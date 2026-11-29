@@ -1,5 +1,5 @@
 // 서비스 종료 인사: sh tools/ui_mock.sh /home/user/magionacademy 8822 && node tools/bye_test.js
-//   관리자가 bye 를 켜면 → 모두 모여 축하하는 장면 → Cures, Cares, Mentors → 작별 화면 · 한 번 더 보기 · 끄면 사라져요 (스크린숏 tools/shot_bye_*.png)
+//   관리자가 bye 를 켜면 → 모두 모여 축하하는 장면 → Cures, Cares, Mentors → 작별 화면(나와 모든 NPC 전신이 웃으며 통통) · 한 번 더 보기 · 끄면 사라져요 (스크린숏 tools/shot_bye_*.png)
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 const seed = eval('(' + fs.readFileSync(__dirname + '/../tests/ui.spec.js', 'utf8').match(/const seed = (\{.*\});\n/)[1] + ')');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else fail++; console.log(c ? '  ok ' : '  XX ', m); };
@@ -20,8 +20,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else fail++; conso
   let fin = false; for (let k = 0; k < 30 && !fin; k++){ await p.waitForTimeout(500); fin = await ev(`!!document.getElementById('byefin')`); }
   ok(fin, '작별 화면');
   await p.waitForTimeout(1200); await p.screenshot({ path: __dirname + '/shot_bye_final.png' });
-  ok(await ev(`document.querySelectorAll('#byefin .byef span').length >= 27`), '얼굴 ' + await ev(`document.querySelectorAll('#byefin .byef span').length`) + ' 명');
-  ok(await ev(`document.querySelector('#byefin .byem').textContent.includes(me.nick)`), '내 이름으로 인사');
+  ok(await ev(`document.querySelectorAll('#byefin .byef span').length >= 28 && [...document.querySelectorAll('#byefin .byef span')].every(e => e.querySelector('canvas,i'))`), '전신 ' + await ev(`document.querySelectorAll('#byefin .byef span').length`) + ' 명 (나 + NPC)');
+  ok(await ev(`!document.querySelector('#byefin .byem') && !!document.querySelector('#byefin .byef span.me canvas')`), '편지 없음 · 내 아바타가 맨 앞');
   await ev(`(document.querySelector('[data-bye="walk"]').click(), 1)`); await p.waitForTimeout(4000);
   ok(await ev(`!document.getElementById('byefin') && !World.cutBusy()`), '마지막으로 둘러보기 → 닫혀요 (다시 안 나와요)');
   await ev(`F.set(F.ref(db, 'bye'), { on: false, at: 778 })`); await p.waitForTimeout(4000);
