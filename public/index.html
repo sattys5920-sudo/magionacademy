@@ -8604,7 +8604,7 @@ const FAM = { N: ['Vael', 'Ixi', 'Puck', 'Lotis', 'Sol', 'Lune', 'Ignis', 'Rill'
 const EVQ = ['bm', 'day', 'spt', 'stk', 'hib', 'cold', 'cat', 'edric', 'otumo', 'nn_dodo', 'nn_selin', 'nn_bone', 'nn_bau', 'nn_kael', 'nn_artua', 'nn_grego', 'bq', 'gr', 'bln', 'cap', 'ltr', 'ck', 'snow', 'morph', 'baby', 'fam', 'fairy', 'seed', 'tilda', 'nubi', 'wish', 'garden', 'knit', 'sg'];   // 이벤트 연출 순서: 눈사람 · 마녀 솥 · 아기 동물 · 사역마 불씨 · 요정 시장 · 별 보는 밤
 const EVQ_GAP = 6000; let evqWant = {}, evqGapUntil = 0, evqWasBusy = false;
 const mqWaiting = () => typeof MQ !== 'undefined' && MQ.loaded && me && me.mq && me.mq.q && me.mq.ph === 'arrive' && !mqDayFull();
-function evTurn(k){   // 이 이벤트 연출을 지금 띄워도 되는지: 입문 중이 아니고, 메인 의뢰 손님이 기다리지 않고, 쉬는 틈이 지났고, 띄우려는 것 중 가장 앞 차례일 때
+function evTurn(k){ if (document.getElementById('byefin') || (byeV && byeV.on)) return false;   // 이 이벤트 연출을 지금 띄워도 되는지: 입문 중이 아니고, 메인 의뢰 손님이 기다리지 않고, 쉬는 틈이 지났고, 띄우려는 것 중 가장 앞 차례일 때
   if (!me || tutOn() || mqWaiting()) return false;
   const now = Date.now(); evqWant[k] = now; if (now < evqGapUntil) return false;
   return EVQ.find(x => evqWant[x] && now - evqWant[x] < 6000) === k;
@@ -17238,7 +17238,7 @@ function tutNpcs(){
   return [{ id: 'tut:senior', name: TUT.name, map: TUT.map, x: TUT.x, y: TUT.y, r: 1, mark, wander: true, dir: 'down', av: tutAv() }];
 }
 var tutAuto = false;
-const uiBusy = () => !!(xRunNow() || document.getElementById('tr2') || document.getElementById('dreamv') || document.getElementById('pk9') || evOn || sheetOn || mqArriving || fishing || cooking || lesson || (typeof sgOn !== 'undefined' && sgOn) || (typeof tlOn !== 'undefined' && tlOn) || (typeof nbOn !== 'undefined' && nbOn) || (typeof wsOn !== 'undefined' && wsOn) || (typeof knOn !== 'undefined' && knOn) || (typeof bqOn !== 'undefined' && bqOn) || (typeof ltOn !== 'undefined' && ltOn) || (typeof ckOn !== 'undefined' && ckOn) || (typeof stkOn !== 'undefined' && stkOn) || (typeof hibOn !== 'undefined' && hibOn) || (typeof coldOn !== 'undefined' && coldOn) || (typeof catOn !== 'undefined' && catOn) || (typeof bmOn !== 'undefined' && bmOn) || (typeof otOn !== 'undefined' && otOn) || (typeof nnOn !== 'undefined' && nnOn) || !!edHook('busy') || (World.cutBusy && World.cutBusy()) || $('#storyui').classList.contains('on') || $('#npcui').classList.contains('on') || $('#fishui').classList.contains('on'));   // 장면·미니게임·창이 떠 있으면 다른 알림은 기다려요
+const uiBusy = () => !!(document.getElementById('byefin') || xRunNow() || document.getElementById('tr2') || document.getElementById('dreamv') || document.getElementById('pk9') || evOn || sheetOn || mqArriving || fishing || cooking || lesson || (typeof sgOn !== 'undefined' && sgOn) || (typeof tlOn !== 'undefined' && tlOn) || (typeof nbOn !== 'undefined' && nbOn) || (typeof wsOn !== 'undefined' && wsOn) || (typeof knOn !== 'undefined' && knOn) || (typeof bqOn !== 'undefined' && bqOn) || (typeof ltOn !== 'undefined' && ltOn) || (typeof ckOn !== 'undefined' && ckOn) || (typeof stkOn !== 'undefined' && stkOn) || (typeof hibOn !== 'undefined' && hibOn) || (typeof coldOn !== 'undefined' && coldOn) || (typeof catOn !== 'undefined' && catOn) || (typeof bmOn !== 'undefined' && bmOn) || (typeof otOn !== 'undefined' && otOn) || (typeof nnOn !== 'undefined' && nnOn) || !!edHook('busy') || (World.cutBusy && World.cutBusy()) || $('#storyui').classList.contains('on') || $('#npcui').classList.contains('on') || $('#fishui').classList.contains('on'));   // 장면·미니게임·창이 떠 있으면 다른 알림은 기다려요
 function tutGreet(){   // 들어오면 코니 선배가 먼저 말을 걸어요 (다른 장면이 끝날 때까지 기다렸다가 한 번만)
   if (tutAuto || !tutOn() || !me || !(!me.tut.g || me.tut.ok)) return; tutAuto = true; let n = 0;
   const iv = setInterval(() => { if (!tutOn() || ++n > 90) return clearInterval(iv); if (!uiBusy()){ clearInterval(iv); tutTalk(); } }, 1500);
@@ -17891,8 +17891,9 @@ async function playEnding(o = {}){
   World.zoomStep(lv0 - 2);
 }
 // ===== 서비스 종료 인사: 관리자가 bye = { on, at } 를 켜면 → 처음 한 번은 모두 모여 축하하는 장면 → Cures, Cares, Mentors → 작별 화면 · 다음 접속부터는 작별 화면만 (me.byeSeen) =====
-let byeV = null, byeBusy = false, byeShown = 0;
-function byeListen(){ GDB.on('bye', v => { byeV = v || null; if (!(byeV && byeV.on)) $('#byefin')?.remove(); byeTry(); }); setInterval(byeTry, 3000); }
+var byeV = null, byeBusy = false, byeShown = 0;
+const byeNorm = v => v && v.on === false ? v : { on: true, at: (v && v.at) || 1 };   // 서비스 종료: 관리자가 끄지 않는 한 켜져 있어요 (배포와 함께 켜짐)
+function byeListen(){ GDB.on('bye', v => { byeV = byeNorm(v); if (!(byeV && byeV.on)) $('#byefin')?.remove(); byeTry(); }); setInterval(byeTry, 3000); }
 async function byeTry(){
   if (!byeV || !byeV.on || byeBusy || byeShown === byeV.at || !me || !(World.meAt && World.meAt()) || (World.cutBusy && World.cutBusy())) return;
   byeBusy = true; byeShown = byeV.at; const again = byeTry.again; byeTry.again = false;
@@ -17916,10 +17917,10 @@ function byeFinal(){
   L.forEach((x, k) => { if (!x.av) return; World.Avatar.need(x.av).then(() => { const S = World.Avatar.compose(x.av), c = document.createElement('canvas'); c.width = World.Avatar.FW; c.height = World.Avatar.FH; c.getContext('2d').drawImage(S, 0, 0, c.width, c.height, 0, 0, c.width, c.height); const el = o.querySelector(`[data-byek="${k}"]`); if (el) el.appendChild(c); }).catch(() => {}); });
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bye]'); if (!b) return; $('#byefin')?.remove(); if (b.dataset.bye === 'again'){ byeShown = 0; byeTry.again = true; byeTry(); } });
-function adminByeHTML(){ const v = AD.bye || {};
+function adminByeHTML(){ const v = byeNorm(AD.bye);
   return `<div class="adcard sdad"><div class="abhead"><b>서비스 종료 인사</b>${v.on ? '<button class="btn sm" data-byea="off">끄기</button>' : '<button class="btn sm go" data-byea="on">서비스 종료 화면 켜기</button>'}</div>
-    <div class="abchips"><span>${v.on ? `켜짐 · ${new Date(v.at).toLocaleString('ko-KR')}` : '꺼짐'}</span></div>
-    <div class="s">켜면 접속한 학생 모두에게 마지막 인사 장면과 작별 화면이 나와요. 장면은 처음 한 번만, 다음 접속부터는 작별 화면만 나와요.</div></div>
+    <div class="abchips"><span>${v.on ? (v.at > 1 ? `켜짐 · ${new Date(v.at).toLocaleString('ko-KR')}` : '켜짐 · 배포와 함께') : '꺼짐'}</span></div>
+    <div class="s">켜져 있으면 학생은 게임 대신 작별 화면만 봐요. 장면은 처음 한 번만 나와요. 끄면 다시 게임을 할 수 있어요.</div></div>
   <div class="adcard sdad"><div class="abhead"><b>이야기 제한 풀기</b>${(AD.story || {}).free === false ? '<button class="btn sm go" data-byea="free1">풀기</button>' : '<button class="btn sm" data-byea="free0">원래대로</button>'}</div>
     <div class="abchips"><span>${(AD.story || {}).free === false ? '원래대로 (날씨 · 시간대 · 하루 제한 있음)' : '풀림 · 메인 · 서브 이야기를 쭉 볼 수 있어요'}</span></div></div>`; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-byea]'); if (!b || !F || !db) return;
@@ -17945,7 +17946,7 @@ let mqArriving = false;
 const MQ_DAY_MAX = 3;   // 하루에 받을 수 있는 이야기 의뢰 단계 수
 const mqDayFull = () => { if (storyFree) return false; const d = mqState().dd; return !!d && d.d === todayKey() && d.n >= MQ_DAY_MAX; };
 async function mqArrive(){
-  const s = mqState(), q = mqQuest(); if (!q || s.ph !== 'arrive' || mqDayFull() || tutOn() || mqArriving || xRunNow() || evOn || sheetOn || (typeof sgOn !== 'undefined' && sgOn) || $('#storyui').classList.contains('on') || $('#npcui').classList.contains('on') || (World.cutBusy && World.cutBusy())) return;
+  const s = mqState(), q = mqQuest(); if (!q || s.ph !== 'arrive' || $('#byefin') || (byeV && byeV.on) || mqDayFull() || tutOn() || mqArriving || xRunNow() || evOn || sheetOn || (typeof sgOn !== 'undefined' && sgOn) || $('#storyui').classList.contains('on') || $('#npcui').classList.contains('on') || (World.cutBusy && World.cutBusy())) return;
   mqArriving = true;
   try {
     const sc = await mqScene(q.id, 1, 'request'); if (!sc){ mqArriving = false; return; }
