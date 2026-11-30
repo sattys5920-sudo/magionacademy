@@ -17900,8 +17900,7 @@ function byeFinal(){
   const L = [{ id: 'me', av: smile(avOf(me)), me: 1 }, ...ids.map(id => { try { const l = look(id); return l ? { id, ...l } : null; } catch(e){ return null; } }).filter(Boolean)];
   const o = document.createElement('div'); o.id = 'byefin';
   o.innerHTML = `<div class="byebox"><div class="byet">호박달 마녀학교</div><div class="byes">Cures, Cares, Mentors</div>
-    <div class="byef">${L.map((x, k) => `<span class="${x.me ? 'me' : ''}" data-byek="${k}" style="animation-delay:${(k * 0.17 % 1.2).toFixed(2)}s">${x.spr !== undefined ? `<i style="background:url(art/npcs.webp?v=${NPC_ART_V}) 0 ${(x.spr / (NPC_ROWS - 1) * 100).toFixed(3)}%/2000% ${NPC_ROWS * 100}% no-repeat"></i>` : ''}</span>`).join('')}</div>
-    <div class="byeb"><button class="btn go" data-bye="again">한 번 더 보기</button></div></div>`;
+    <div class="byef">${L.map((x, k) => `<span class="${x.me ? 'me' : ''}" data-byek="${k}" style="animation-delay:${(k * 0.17 % 1.2).toFixed(2)}s">${x.spr !== undefined ? `<i style="background:url(art/npcs.webp?v=${NPC_ART_V}) 0 ${(x.spr / (NPC_ROWS - 1) * 100).toFixed(3)}%/2000% ${NPC_ROWS * 100}% no-repeat"></i>` : ''}</span>`).join('')}</div></div>`;
   document.body.appendChild(o); sfx('sparkle');
   L.forEach((x, k) => { if (!x.av) return; World.Avatar.need(x.av).then(() => { const S = World.Avatar.compose(x.av), c = document.createElement('canvas'); c.width = World.Avatar.FW; c.height = World.Avatar.FH; c.getContext('2d').drawImage(S, 0, 0, c.width, c.height, 0, 0, c.width, c.height); const el = o.querySelector(`[data-byek="${k}"]`); if (el) el.appendChild(c); }).catch(() => {}); });
 }
