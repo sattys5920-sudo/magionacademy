@@ -780,7 +780,7 @@ function updQuest(){
       <div class="meta" style="display:flex;align-items:center;gap:6px">${LOCK_SVG} ${openLabel(d)}에 열려요 · ${leftStr(d)} 남음</div></div>`;
     return `<div class="card" style="display:flex;flex-direction:column;gap:12px">${head}
       <div class="stamps">${ms.map((m,k)=>`<button class="scell ${m.done?'on':''}" data-act="openMission" data-id="${m.id}" aria-label="${esc(m.title)}${m.done?' · 도장 찍힘':''}">
-        <span class="sbox">${m.done?`<img class="ink" src="stamps/day${i+1}.png" alt="" style="transform:rotate(${[-8,5,-3,9,-6,4][(k+i)%6]}deg)">${PEOPLE[m.doneBy]?`<img class="who-ink" src="stamps/${m.doneBy}.png" alt="">`:''}`:`<img class="ghost" src="stamps/day${i+1}.png" alt="">`}</span>
+        <span class="sbox">${m.done?`<img class="ink" src="stamps/day${i+1}.png" alt="" style="transform:rotate(${[-8,5,-3,9,-6,4][(k+i)%6]}deg)">${PEOPLE[m.doneBy]?`<img class="who-ink" src="stamps/${m.doneBy}.png?v=2" alt="">`:''}`:`<img class="ghost" src="stamps/day${i+1}.png" alt="">`}</span>
         <span class="scap">${esc(m.title)}</span></button>`).join('')}</div></div>`;
   }).join('');
 }
@@ -1352,7 +1352,7 @@ function closeTitle(){
 function titleInit(){
   $('#stage').innerHTML = '<img class="chr" id="chr-daung" src="chars/daung-idle.png" alt="다웅이"><span class="mid"></span><img class="chr" id="chr-yeondung" src="chars/yeondung-idle.png" alt="연둥이">';
   ['daung','yeondung'].forEach(id=>['idle','bounce','happy','walk'].forEach(f=>{ const i=new Image(); i.src=`chars/${id}-${f}.png`; }));
-  ['day1','day2','day3','day4','day5','day6','daung','yeondung'].forEach(f=>{ const i=new Image(); i.src=`stamps/${f}.png`; });
+  ['day1','day2','day3','day4','day5','day6','daung','yeondung'].forEach(f=>{ const i=new Image(); i.src=`stamps/${f}.png${f==="yeondung"?"?v=2":""}`; });
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     let tick=0;
     stageTimer=setInterval(()=>{ tick++;
