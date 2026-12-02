@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>taipeikawaii</title>
 <meta name="description" content="다웅이 ♥ 연둥이의 타이완 여행 12.16 – 12.21">
 <meta name="theme-color" content="#1F2125">
@@ -340,7 +340,8 @@ li.qlock{cursor:default;color:var(--muted)}
 #title .cloud{z-index:-1}
 
 /* ===== iPhone compact: smaller type, thinner frames, tighter spacing ===== */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{touch-action:pan-x pan-y}
 body{font-size:13px;line-height:1.5}
 .wrap{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
 main{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
@@ -466,6 +467,22 @@ ul.list li{padding:7px 0;gap:8px}
   <div class="dlg" id="dlg" hidden><span class="who-says">여행 가이드</span><span id="dlgText"></span><span class="nxt" id="dlgNext" hidden>▼</span></div>
 </div>
 
+<script>
+/* 확대 막기: 아이폰 사파리는 user-scalable=no 를 무시해서 직접 막아요 (두 손가락 확대 · 두 번 톡 확대) */
+(function(){
+  var stop=function(e){ e.preventDefault(); };
+  document.addEventListener('gesturestart', stop, {passive:false});
+  document.addEventListener('gesturechange', stop, {passive:false});
+  document.addEventListener('gestureend', stop, {passive:false});
+  document.addEventListener('touchmove', function(e){ if(e.touches.length>1 || (e.scale && e.scale!==1)) e.preventDefault(); }, {passive:false});
+  var last=0;
+  document.addEventListener('touchend', function(e){
+    var now=Date.now();
+    if(now-last<300 && !e.target.closest('input,textarea,select')){ e.preventDefault(); }
+    last=now;
+  }, {passive:false});
+})();
+</script>
 <script type="module">
 import { firebaseConfig } from '../firebase-config.js';
 const FBV = 'https://www.gstatic.com/firebasejs/10.12.2/';
