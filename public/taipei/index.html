@@ -52,7 +52,7 @@ button{cursor:pointer}
 svg.px{shape-rendering:crispEdges}
 
 /* pixel sky */
-.sky{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),linear-gradient(180deg,var(--sky1) 0 22%,var(--sky2) 22% 44%,var(--sky3) 44% 64%,var(--sky4) 64% 82%,var(--sky5) 82% 100%)}
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,var(--scan,.18)) 0 1px,transparent 1px 3px),linear-gradient(180deg,var(--sky1) 0 22%,var(--sky2) 22% 44%,var(--sky3) 44% 64%,var(--sky4) 64% 82%,var(--sky5) 82% 100%)}
 .orb{position:absolute;top:84px;right:18px;width:72px;height:72px;background:var(--orb);box-shadow:inset -8px -8px 0 var(--orb-sh);clip-path:polygon(25% 0,75% 0,75% 8%,88% 8%,88% 17%,100% 17%,100% 83%,88% 83%,88% 92%,75% 92%,75% 100%,25% 100%,25% 92%,12% 92%,12% 83%,0 83%,0 17%,12% 17%,12% 8%,25% 8%)}
 .cloud{position:absolute;width:var(--w);animation:drift var(--t) steps(90) infinite;animation-delay:var(--d)}
 .cloud svg{display:block;width:100%;height:auto}
@@ -336,7 +336,7 @@ li.qlock{cursor:default;color:var(--muted)}
 .dlg .nxt{position:absolute;right:14px;bottom:6px;color:var(--heart);animation:blink .8s steps(2) infinite}
 .foot{font-size:11px;color:var(--btn-ink);background:rgba(0,0,0,.5);padding:0 6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hearts,.plane{display:none}}
-#title .tbg{background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),linear-gradient(180deg,var(--sky1) 0 22%,var(--sky2) 22% 44%,var(--sky3) 44% 64%,var(--sky4) 64% 82%,var(--sky5) 82% 100%)}
+#title .tbg{background:repeating-linear-gradient(0deg,rgba(0,0,0,var(--scan,.18)) 0 1px,transparent 1px 3px),linear-gradient(180deg,var(--sky1) 0 22%,var(--sky2) 22% 44%,var(--sky3) 44% 64%,var(--sky4) 64% 82%,var(--sky5) 82% 100%)}
 #title .cloud{z-index:-1}
 
 /* ===== iPhone compact: smaller type, thinner frames, tighter spacing ===== */
@@ -580,6 +580,34 @@ function col(id){ return PEOPLE[id]?.col || '#888'; }
 async function refreshProfiles(){}
 const ENV_SVG='<svg class="px" viewBox="0 0 9 7" aria-hidden="true"><path fill="#E4E5E8" d="M0 0h9v7H0z"/><path fill="#0E0F12" d="M0 0h9v1H0zM0 6h9v1H0zM0 0h1v7H0zM8 0h1v7H8zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 3h1v1H5zM6 2h1v1H6zM7 1h1v1H7z"/></svg>';
 
+/* ---------- 색 돌아오기: 하루치 미션을 다 끝낼 때마다 흑백 → 풀컬러로 5단계 ---------- */
+const GRAY = {bg:'#26282D',sky1:'#1F2125',sky2:'#26282D',sky3:'#2E3035',sky4:'#36383E',sky5:'#41444A',cloud:'#6E7179','cloud-sh':'#55585F',spark:'#B9BBC1',orb:'#C4C6CB','orb-sh':'#8E9097',
+  panel:'#C4C6CB',surface:'#C4C6CB',solid:'#D9DADE',sunk:'#AEB1B7',line:'#6E7179',ink:'#0E0F12',muted:'#45484F',jade:'#1F2125','jade-ink':'#E4E5E8','jade-soft':'#9EA1A8',
+  lantern:'#1C1D21','lantern-soft':'#A3A6AD',sun:'#2E3036','btn-ink':'#E4E5E8',heart:'#1F2125',warn:'#0E0F12','warn-soft':'#9EA1A8'};
+const COLOR = {bg:'#8FD3FF',sky1:'#6EC1F6',sky2:'#8FD0FA',sky3:'#B4E1FC',sky4:'#D8F0FD',sky5:'#FFF1B8',cloud:'#FFFFFF','cloud-sh':'#CFE6F7',spark:'#FFF6A0',orb:'#FFD23F','orb-sh':'#F5A524',
+  panel:'#FFFBEA',surface:'#FFFBEA',solid:'#FFFFFF',sunk:'#EAF5FC',line:'#9FB8CF',ink:'#1E2A4A',muted:'#5E6E91',jade:'#2F7FC4','jade-ink':'#FFFFFF','jade-soft':'#CDEBFF',
+  lantern:'#8A5D00','lantern-soft':'#FFE58A',sun:'#2F7FC4','btn-ink':'#FFFFFF',heart:'#FF4F81',warn:'#D62F3A','warn-soft':'#FFD9D9'};
+const STAGE_NAME = ['흑백','첫 번째 색','하늘이 열려요','햇살이 들어와요','거의 다 왔어요','풀컬러'];
+const hx = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mixHex = (a,b,t) => '#'+hx(a).map((v,i)=>Math.round(v+(hx(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+function daysCleared(){ return DAYS.filter(d=>{ const ms=S.missions.filter(m=>m.day===d); return ms.length && ms.every(m=>m.done); }).length; }
+function colorStage(){
+  const q=new URLSearchParams(location.search).get('stage'); if(q!==null && q!=='') return Math.max(0,Math.min(5,+q||0));
+  return Math.min(5, Math.round(daysCleared()*5/6));
+}
+let curStage=-1;
+function applyStage(){
+  const n=colorStage(); if(n===curStage) return;
+  const prev=curStage; curStage=n;
+  const t=n/5, st=document.documentElement.style;
+  Object.keys(GRAY).forEach(k=>st.setProperty('--'+k, mixHex(GRAY[k], COLOR[k], t)));
+  st.setProperty('--scan', String(0.18*(1-t*0.7)));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', mixHex(GRAY.sky1, COLOR.sky1, t));
+  let seen=0; try{ seen=+localStorage.getItem('tw-stage')||0; }catch(e){}
+  if(prev>=0 && n>prev && n>seen && titleDone){ setTimeout(()=>{ toast(n===5?'모든 색이 돌아왔어요! 풀컬러 타이완 ♥':`세상에 색이 한 단계 돌아왔어요 (${n}/5)`); beep('level'); }, 2000); }
+  if(n>seen){ try{ localStorage.setItem('tw-stage', n); }catch(e){} }
+}
+
 /* ---------- header ---------- */
 function renderHeader(){
   let txt;
@@ -657,6 +685,7 @@ function frame(){
 }
 
 function update(){
+  applyStage();
   renderHeader();
   if(S.gate) return;
   const fn = {prep:updPrep, plan:updPlan, quest:updQuest, money:updMoney, album:updAlbum}[S.tab];
@@ -735,6 +764,8 @@ function updQuest(){
   const pcell=id=>`<div class="p"><div class="av"><img alt="" src="${esc(av(id))}"></div><span class="nm">${esc(nm(id))}</span><span class="pt">${per[id]}개</span></div>`;
   T.innerHTML = `
     <div class="sec-h"><h2>스탬프 북</h2><small class="num">${cleared} / ${total}</small></div>
+    <div class="hp"><span>COLOR</span><div class="bar"><i style="width:${curStage/5*100}%"></i></div></div>
+    <div class="meta">색 ${curStage}/5 · ${STAGE_NAME[curStage]} — 하루치 도장을 다 찍으면 화면에 색이 돌아와요.</div>
     <div class="duo">${pcell('daung')}<div class="link"><span class="hh">♥</span><span class="meta">우리 둘이 ${cleared}개 찍었어요</span></div>${pcell('yeondung')}</div>
     <div class="note">미션을 해내면 그 칸에 도장이 쾅! 찍혀요. 사진 미션은 사진을 올리면, 해 보기 미션은 「해냈어요」 버튼을 누르면, 쪽지 미션은 그날 쪽지를 보내면 찍혀요.</div>`;
   const B=$('#qBook');
