@@ -144,3 +144,9 @@
 - 예전 학생의 생물 4마리는 이미 키우던 아이들이라 어른으로 시작해요. 새 학생은 아기(1일차)로 시작해요.
 
 친구 방에는 방명록의 이름이나 시장의 '○○의 가게 · 방 구경'을 눌러서 놀러 가요.
+
+## taipeikawaii (타이완 여행 앱)
+- 주소: `https://magionacademy.web.app/taipei/` (`public/taipei/`)
+- 다웅이 · 연둥이 둘만 쓰는 여행 앱이에요. 캐릭터를 고르고 비밀번호로 접속해요 (처음 접속할 때 적은 비밀번호가 그 캐릭터 비밀번호가 돼요).
+- 데이터는 같은 Realtime Database의 `taipei/` 아래에만 저장되고, `database.rules.json`의 `taipei` 규칙이 두 계정만 읽고 쓰게 막아요.
+- 처음 접속하면 `public/taipei/seed.json`의 일정 · 미션 · 준비물이 한 번만 들어가요.
