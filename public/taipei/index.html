@@ -1403,6 +1403,28 @@ const PATCHES = [
       return up;
   } }
 ];
+PATCHES.push({ id:'p20261218-lunch-darkpalace', run(cur){
+  const up={}, P=cur.plans||{}, M=cur.missions||{}, PH=Object.values(cur.photos||{});
+  const keepPlan = id => !P[id] || P[id].done || PH.some(x=>x.plan===id);
+  const keepMis  = id => !M[id] || M[id].done || PH.some(x=>x.mission===id);
+  // 12/18 점심은 마이어메이 대신 흑전반점(黑殿飯店 · Dark Palace)
+  // 마이어메이(아침 · 일요일 휴무)는 12/19 토요일 아침으로
+  if(P['d18-01'] && !P['d18-01'].done){ up['plans/d18-01/day']='2026-12-19'; up['plans/d18-01/at']=1765000000011.5; up['plans/d18-01/note']='아침 · 시먼딩 (05~12시, 일요일 휴무)'; }
+  if(M['d3-1'] && !M['d3-1'].done){ up['missions/d3-1/day']='2026-12-19'; up['missions/d3-1/at']=3.05; }
+  Object.entries(cur.photos||{}).forEach(([pid,x])=>{ if(x.plan==='d18-01' || x.mission==='d3-1') up['photos/'+pid+'/day']='2026-12-19'; });
+  if(P['d20-04']){ up['plans/d20-04/at']=1765000000008; up['plans/d20-04/note']='점심 · 흑전반점 (黑殿飯店)'; up['plans/d20-04/title']='흑전반점 (Dark Palace)'; }
+  if(M['d5-4'] && !M['d5-4'].done){ up['missions/d5-4/at']=2.2; up['missions/d5-4/place']='흑전반점'; up['missions/d5-4/title']='흑전반점 점심 맛있게 먹고 인증샷'; }
+  return up;
+} });
+PATCHES.push({ id:'p20261218-maiermei-sat', run(cur){
+  const up={}, P=cur.plans||{}, M=cur.missions||{};
+  const note='아침 · 시먼딩 (05~12시, 일요일 휴무)';
+  if(!P['d18-01']) up['plans/d18-01']={day:'2026-12-19',kind:'place',title:'마이어메이',note,time:'',done:false,at:1765000000011.5};
+  else if(!P['d18-01'].done && P['d18-01'].day!=='2026-12-19'){ up['plans/d18-01/day']='2026-12-19'; up['plans/d18-01/at']=1765000000011.5; up['plans/d18-01/note']=note; }
+  if(!M['d3-1']) up['missions/d3-1']={title:'첫 끼 메뉴 하나씩 골라 나눠 먹기',place:'마이어메이',type:'do',points:10,day:'2026-12-19',done:false,at:3.05};
+  else if(!M['d3-1'].done && M['d3-1'].day!=='2026-12-19'){ up['missions/d3-1/day']='2026-12-19'; up['missions/d3-1/at']=3.05; }
+  return up;
+} });
 async function runPatches(){
   for(const p of PATCHES){
     const flag=FB.ref(rtdb, ROOT+'patches/'+p.id);
