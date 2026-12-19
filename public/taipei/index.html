@@ -1425,6 +1425,26 @@ PATCHES.push({ id:'p20261218-maiermei-sat', run(cur){
   else if(!M['d3-1'].done && M['d3-1'].day!=='2026-12-19'){ up['missions/d3-1/day']='2026-12-19'; up['missions/d3-1/at']=3.05; }
   return up;
 } });
+PATCHES.push({ id:'p20261219-shilin-sopum', run(cur){
+  const up={}, P=cur.plans||{}, M=cur.missions||{};
+  const mv=(c,id,day,at)=>{ up[c+'/'+id+'/day']=day; up[c+'/'+id+'/at']=at; };
+  // 스린 야시장은 12/18 밤에 다녀왔어요
+  if(P['d19-05']) mv('plans','d19-05','2026-12-18',1765000000011.2);
+  [['d4-6',2.9],['d4-7',2.91],['d4-8',2.92]].forEach(([id,at])=>{ if(M[id]) mv('missions',id,'2026-12-18',at); });
+  // 300-1 창펀은 12/20 아침 첫 일정으로
+  if(P['d19-01'] && !P['d19-01'].done){ mv('plans','d19-01','2026-12-20',1765000000016.5); up['plans/d19-01/note']='아침 · 창펀'; }
+  if(M['d4-1'] && !M['d4-1'].done) mv('missions','d4-1','2026-12-20',4.05);
+  // 12/19: 마이어메이 아침 → 소품샵 투어 → 카페 디저트
+  if(!P['d19-06']) up['plans/d19-06']={day:'2026-12-19',kind:'place',title:'소품샵 투어',note:'커플 아이템 · 귀여운 소품',time:'',done:false,at:1765000000012.5};
+  if(!M['d4-9'])  up['missions/d4-9'] ={title:'커플 아이템 맞추기',place:'소품샵',type:'photo',points:10,day:'2026-12-19',done:false,at:3.1};
+  if(!M['d4-10']) up['missions/d4-10']={title:'서로에게 귀여운 소품 하나씩 골라 주기',place:'소품샵',type:'photo',points:10,day:'2026-12-19',done:false,at:3.15};
+  if(!M['d4-11']) up['missions/d4-11']={title:'카페 가서 디저트 먹기',place:'카페',type:'photo',points:10,day:'2026-12-19',done:false,at:3.35};
+  Object.entries(cur.photos||{}).forEach(([pid,x])=>{
+    if(x.plan==='d19-05' || ['d4-6','d4-7','d4-8'].includes(x.mission)) up['photos/'+pid+'/day']='2026-12-18';
+    if(x.plan==='d19-01' || x.mission==='d4-1') up['photos/'+pid+'/day']='2026-12-20';
+  });
+  return up;
+} });
 async function runPatches(){
   for(const p of PATCHES){
     const flag=FB.ref(rtdb, ROOT+'patches/'+p.id);
