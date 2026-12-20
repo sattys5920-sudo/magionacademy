@@ -1445,6 +1445,33 @@ PATCHES.push({ id:'p20261219-shilin-sopum', run(cur){
   });
   return up;
 } });
+PATCHES.push({ id:'p20261220-yunshui-longshan', run(cur){
+  const up={}, P=cur.plans||{}, M=cur.missions||{}, PH=Object.values(cur.photos||{});
+  const keepPlan = id => !P[id] || P[id].done || PH.some(x=>x.plan===id);
+  const keepMis  = id => !M[id] || M[id].done || PH.some(x=>x.mission===id);
+  // 12/20: 물만두 대신 Yunshui 점심 → 마치치즈 픽업 → 용산사
+  if(!keepPlan('d20-02')) up['plans/d20-02']=null;
+  if(!keepMis('d5-2')) up['missions/d5-2']=null;
+  const D='2026-12-20';
+  if(!P['d20-07']) up['plans/d20-07']={day:D,kind:'place',title:'Yunshui',note:'점심 · 우육면 · 면 요리',time:'',done:false,at:1765000000018.2};
+  if(!P['d20-08']) up['plans/d20-08']={day:D,kind:'todo',title:'마치치즈 픽업',note:'',time:'',done:false,at:1765000000018.5};
+  if(!P['d20-09']) up['plans/d20-09']={day:D,kind:'place',title:'용산사',note:'구경 · 사원',time:'',done:false,at:1765000000019.5};
+  if(!M['d5-7'])  up['missions/d5-7'] ={title:'우육면 맛있게 먹기',place:'Yunshui',type:'do',points:10,day:D,done:false,at:4.2};
+  if(!M['d5-8'])  up['missions/d5-8'] ={title:'마치치즈 픽업 성공',place:'마치치즈',type:'do',points:10,day:D,done:false,at:4.25};
+  if(!M['d5-9'])  up['missions/d5-9'] ={title:'용산사에서 소원 빌기',place:'용산사',type:'do',points:10,day:D,done:false,at:4.3};
+  if(!M['d5-10']) up['missions/d5-10']={title:'용산사 앞 투샷',place:'용산사',type:'photo',points:10,day:D,done:false,at:4.35};
+  return up;
+} });
+PATCHES.push({ id:'p20261220-jincheonmi-dinner', run(cur){
+  const up={}, P=cur.plans||{}, M=cur.missions||{};
+  // 진천미별관은 12/19 저녁에 먹었어요. 12/20 저녁은 아직 미정
+  if(P['d20-06']){ up['plans/d20-06/day']='2026-12-19'; up['plans/d20-06/at']=1765000000015.5; up['plans/d20-06/note']='저녁 · 사천요리'; }
+  if(M['d5-6']){ up['missions/d5-6/day']='2026-12-19'; up['missions/d5-6/at']=3.9; up['missions/d5-6/title']='진천미 맛있게 많이 먹기'; }
+  Object.entries(cur.photos||{}).forEach(([pid,x])=>{ if(x.plan==='d20-06' || x.mission==='d5-6') up['photos/'+pid+'/day']='2026-12-19'; });
+  if(!P['d20-10']) up['plans/d20-10']={day:'2026-12-20',kind:'todo',title:'저녁 정하기',note:'마지막 밤',time:'',done:false,at:1765000000022};
+  if(!M['d5-11']) up['missions/d5-11']={title:'마지막 밤 저녁 맛있게 먹기',place:'',type:'do',points:10,day:'2026-12-20',done:false,at:4.9};
+  return up;
+} });
 async function runPatches(){
   for(const p of PATCHES){
     const flag=FB.ref(rtdb, ROOT+'patches/'+p.id);
