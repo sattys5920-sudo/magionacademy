@@ -590,7 +590,7 @@ const pad = n => String(n).padStart(2,'0');
 function peopleIds(){ return Object.keys(PEOPLE); }
 function other(id){ return id==='daung' ? 'yeondung' : 'daung'; }
 function nm(id){ return PEOPLE[id]?.name || '누군가'; }
-const cs = p => (curStage>=5 ? p.replace('.png','-c.png') : p);
+const cs = p => (curStage>=5 ? p.replace(/\.png(\?v=\d+)?/, '-c.png?v=3') : p);
 function av(id){ return PEOPLE[id] ? cs(`chars/${id}-head.png?v=2`) : ''; }
 function col(id){ return PEOPLE[id]?.col || '#888'; }
 async function refreshProfiles(){}
@@ -1202,7 +1202,7 @@ async function endYes(){
   el.innerHTML=`<div class="tbg"></div>
     <div class="logo-sub">THE END</div>
     <h2 class="logo">taipeikawaii<small>12.16 – 12.21</small></h2>
-    <div class="stage"><img class="chr" src="chars/daung-happy-c.png?v=2" alt="다웅이"><span class="mid"></span><img class="chr" src="chars/yeondung-happy-c.png?v=2" alt="연둥이"></div>
+    <div class="stage"><img class="chr" src="chars/daung-happy-c.png?v=3" alt="다웅이"><span class="mid"></span><img class="chr" src="chars/yeondung-happy-c.png?v=3" alt="연둥이"></div>
     <div class="dlg" style="position:relative;left:auto;right:auto;bottom:auto;width:min(560px,100%)"><span class="who-says">여행 가이드</span>즐거운 여행이었어요! 이제 소중한 일상으로 돌아갈 시간이에요.<br>다음 여행에서 또 만나요 ♥</div>
     ${S.me==='yeondung' ? `<button class="btn" data-act="openLetter">✉ 다웅이에게서 편지가 와 있어요</button>` : `<button class="btn ghost" data-act="endClose">닫기</button>`}`;
   document.body.appendChild(el);
@@ -1420,7 +1420,7 @@ function closeTitle(){
 }
 function titleInit(){
   $('#stage').innerHTML = '<img class="chr" id="chr-daung" src="chars/daung-idle.png?v=2" alt="다웅이"><span class="mid"></span><img class="chr" id="chr-yeondung" src="chars/yeondung-idle.png?v=2" alt="연둥이">';
-  ['daung','yeondung'].forEach(id=>['idle','bounce','happy','walk'].forEach(f=>{ [`chars/${id}-${f}.png?v=2`,`chars/${id}-${f}-c.png?v=2`].forEach(u=>{ const i=new Image(); i.src=u; }); }));
+  ['daung','yeondung'].forEach(id=>['idle','bounce','happy','walk'].forEach(f=>{ [`chars/${id}-${f}.png?v=2`,`chars/${id}-${f}-c.png?v=3`].forEach(u=>{ const i=new Image(); i.src=u; }); }));
   ['day1','day2','day3','day4','day5','day6','daung','yeondung'].forEach(f=>{ const i=new Image(); i.src=`stamps/${f}.png${f==="yeondung"?"?v=2":""}`; });
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     let tick=0;
