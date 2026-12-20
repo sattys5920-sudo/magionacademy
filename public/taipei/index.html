@@ -303,6 +303,21 @@ li.qlock{cursor:default;color:var(--muted)}
 .pwcard input{width:100%}
 .pwcard .row{justify-content:space-between}
 
+/* ending + letter */
+.endscene{position:fixed;inset:0;z-index:78;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));text-align:center;overflow:auto}
+.endscene .tbg{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,var(--sky1) 0 22%,var(--sky2) 22% 44%,var(--sky3) 44% 64%,var(--sky4) 64% 82%,var(--sky5) 82% 100%)}
+.endscene .chr{animation:bob .8s steps(2) infinite}
+.endq{position:absolute;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.letterwrap{display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));z-index:79}
+.envelope{display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;color:#fff;font-family:var(--f-display);font-weight:700}
+.envelope svg{width:140px;height:auto;animation:beat 1s steps(2) infinite}
+.paper{background:#FFFBEA;color:#2B2A33;border:3px solid #2B2A33;box-shadow:inset 0 0 0 3px #FFFBEA,inset 0 0 0 5px #E8C9D2,4px 4px 0 rgba(0,0,0,.5);max-width:560px;width:100%;max-height:100%;overflow-y:auto;padding:22px 20px 18px;font-size:14px;line-height:1.9;text-align:left}
+.paper p{margin:0 0 12px;word-break:keep-all;overflow-wrap:anywhere}
+.paper p:first-child{font-family:var(--f-display);font-weight:700;font-size:16px;color:#E0456F}
+.paper .sign{text-align:right;font-family:var(--f-display);font-weight:700;margin-top:6px}
+.paper .btn{display:block;margin:8px auto 0}
+@media (prefers-reduced-motion:no-preference){.paper{animation:up .35s steps(5)}}
+
 /* title screen */
 #title{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));text-align:center;overflow:hidden}
 #title .tbg{position:absolute;inset:0;z-index:-1}
@@ -575,7 +590,8 @@ const pad = n => String(n).padStart(2,'0');
 function peopleIds(){ return Object.keys(PEOPLE); }
 function other(id){ return id==='daung' ? 'yeondung' : 'daung'; }
 function nm(id){ return PEOPLE[id]?.name || '누군가'; }
-function av(id){ return PEOPLE[id] ? `chars/${id}-head.png?v=2` : ''; }
+const cs = p => (curStage>=5 ? p.replace('.png','-c.png') : p);
+function av(id){ return PEOPLE[id] ? cs(`chars/${id}-head.png?v=2`) : ''; }
 function col(id){ return PEOPLE[id]?.col || '#888'; }
 async function refreshProfiles(){}
 const ENV_SVG='<svg class="px" viewBox="0 0 9 7" aria-hidden="true"><path fill="#E4E5E8" d="M0 0h9v7H0z"/><path fill="#0E0F12" d="M0 0h9v1H0zM0 6h9v1H0zM0 0h1v7H0zM8 0h1v7H8zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 3h1v1H5zM6 2h1v1H6zM7 1h1v1H7z"/></svg>';
@@ -593,6 +609,7 @@ const mixHex = (a,b,t) => '#'+hx(a).map((v,i)=>Math.round(v+(hx(b)[i]-v)*t).toSt
 function daysCleared(){ return DAYS.filter(d=>{ const ms=S.missions.filter(m=>m.day===d); return ms.length && ms.every(m=>m.done); }).length; }
 function colorStage(){
   const q=new URLSearchParams(location.search).get('stage'); if(q!==null && q!=='') return Math.max(0,Math.min(5,+q||0));
+  if(Object.keys(typeof ending==='object'?ending:{}).length) return 5;  /* 여행을 마치면 모든 색이 돌아와요 */
   if(!S.loaded){ try{ return Math.max(0,Math.min(5,+localStorage.getItem('tw-stage')||0)); }catch(e){ return 0; } }
   return Math.min(5, Math.round(daysCleared()*5/6));
 }
@@ -694,7 +711,7 @@ function update(){
   if(S.gate) return;
   const fn = {prep:updPrep, plan:updPlan, quest:updQuest, money:updMoney, album:updAlbum}[S.tab];
   fn && fn();
-  updSheet(); updMSheet(); updNotes();
+  updSheet(); updMSheet(); updNotes(); checkEnding();
 }
 
 function loadingEmpty(what){ return S.loaded ? '' : `<div class="empty">${what} 불러오는 중…</div>`; }
@@ -771,6 +788,7 @@ function updQuest(){
     <div class="hp"><span>COLOR</span><div class="bar"><i style="width:${curStage/5*100}%"></i></div></div>
     <div class="meta">색 ${curStage}/5 · ${STAGE_NAME[curStage]} — 하루치 도장을 다 찍으면 화면에 색이 돌아와요.</div>
     <div class="duo">${pcell('daung')}<div class="link"><span class="hh">♥</span><span class="meta">우리 둘이 ${cleared}개 찍었어요</span></div>${pcell('yeondung')}</div>
+    ${S.me==='yeondung' && ending.yeondung ? '<button class="btn" data-act="openLetter">✉ 다웅이의 편지 다시 읽기</button>' : ''}
     <div class="note">미션을 해내면 그 칸에 도장이 쾅! 찍혀요. 사진 미션은 사진을 올리면, 해 보기 미션은 「해냈어요」 버튼을 누르면, 쪽지 미션은 그날 쪽지를 보내면 찍혀요.</div>`;
   const B=$('#qBook');
   if(!S.loaded){ B.innerHTML=`<div class="card">${loadingEmpty('스탬프 북')}</div>`; return; }
@@ -855,7 +873,7 @@ async function clearMission(id){
 }
 function celebrate(label, newLevel, dayN){
   const box=document.createElement('div'); box.className='levelup';
-  box.innerHTML = (dayN>0?`<img class="stampin" src="${stampImg(dayN)}" alt="">`:(PEOPLE[S.me]?`<img src="chars/${S.me}-happy.png?v=2" alt="">`:'')) + (newLevel ? `<span>★ LEVEL UP! ★</span><b>${esc(newLevel)}</b>` : `<span>★ 도장 쾅! ★</span><b>${esc(label)}</b>`);
+  box.innerHTML = (dayN>0?`<img class="stampin" src="${stampImg(dayN)}" alt="">`:(PEOPLE[S.me]?`<img src="${cs(`chars/${S.me}-happy.png?v=2`)}" alt="">`:'')) + (newLevel ? `<span>★ LEVEL UP! ★</span><b>${esc(newLevel)}</b>` : `<span>★ 도장 쾅! ★</span><b>${esc(label)}</b>`);
   document.body.appendChild(box); setTimeout(()=>box.remove(), 1800); beep(newLevel?'level':'clear');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c=document.createElement('canvas'); c.id='confetti'; c.width=innerWidth; c.height=innerHeight; document.body.appendChild(c);
@@ -1098,6 +1116,12 @@ document.addEventListener('click', async e=>{
   if(a==='lbNext'){ lbIdx=(lbIdx+1)%lbList.length; lbRender(); return; }
   if(a==='nick'){ return; }
   if(a==='mail'){ openNotes(); return; }
+  if(a==='endNo'){ $('#endAsk')?.remove(); return; }
+  if(a==='endYes'){ endYes(); return; }
+  if(a==='endClose'){ $('#endScene')?.remove(); return; }
+  if(a==='openLetter'){ openLetter(); return; }
+  if(a==='unseal'){ unseal(); return; }
+  if(a==='letterClose'){ $('#letter')?.remove(); return; }
   if(a==='who'){ openWho(); return; }
   if(a==='readNote'){ readNote(id); return; }
   if(a==='popClose'){ $('#mailPop')?.remove(); return; }
@@ -1153,6 +1177,48 @@ document.addEventListener('submit', async e=>{
   finally{ btn.disabled=false; }
 });
 document.addEventListener('click', e=>{ const b=e.target.closest('#kindSeg button'); if(b){ S.addKind=b.dataset.kind; updPlan(); } });
+
+/* ---------- 엔딩 · 편지 ---------- */
+const LETTER_B64='7IKs656R7ZWY64qUIOyXsOuRpeyVhH4KCuymkOqxsOyatCDsl6ztlonsnbTsl4jslrQ/IOyDneqwgeuztOuLpCDruYTrj4Qg66eO7J20IOyYpOqzoCwg7J287KCV7J2EIOuCoOyUqOyXkCDrp57stpTripDrnbwg67O066Ck6rOgIO2WiOuNmCDqs6DslpHsnbTrj4Qg66q7IOuztOqzoCwg6rCA66Ck6rOgIO2WiOuNmCDsi53ri7nrj4Qg66q7IOqwlOyngOunjCDrgpjripQg7Iuc7KKF7J286rSAIOuCtCDsmIbsl5DshJwg7IKs656R7Iqk65+96rKMIOybg+yWtCDso7zripQg7Jew7J2066W8IOuztOupsCDqt7jsoIAg7ZaJ67O17ZWY6riw66eMIO2VnCDrgqDrk6TsnbTsl4jslrQuCgrsl7DsnbTrnpEg7J2066CH6rKMIOy2lOyWteydtCDripjslrTrgqDsiJjroZ0g64uk7J2MIOyXrO2WieyngOuKlCDslrTrlJTsnbzquYwsIOqxsOq4sOyXkOyEnOuKlCDsmrDrpqzqsIAg65iQIOyWtOuWpCDsnbTslbzquLDrk6TsnYQg64KY64iM6rmM66W8IOqzoOuMgO2VmOupsCDsgrTslYTqsIgg7Jqp6riw7JmAIO2emOydhCDslrvqsowg64+8LiDslrjsoJwg65iQIOyWtOuUlOyXkOyEnOuToCDrgpjrpbwg66+/6rOgIOyCrOuekeyKpOufveqyjCDshpDsnYQg7J6h7JWEIOyjvOuKlCDsl7DsnbTslbwuCgrsmrDrpqwg7IK264+EIOydtOugh+qyjCDsgrTsnpAuIOyWtOuWpCDrgqDsnbQg7JmA64+ELCDsmrDrpqzripQg7ISc66Gc7J2YIOyGkOydhCDsnqHqs6Ag7Ja065SU65OgIOqwiCDsiJgg7J6I64uk64qUIOyDneqwgeycvOuhnCDsobDsi6zsiqTrn73qsowsIO2VmOyngOunjCDri7nri7ntlZjqs6Ag7KaQ6rKB6rKMIOyVnuycvOuhnCDrgpjslYTqsIDsnpAuIO2VreyDgSDrgrTqsIAg7JiG7JeQIOyeiOydhCDqsbDslbwuCgrtlonrs7XtlZwg7Iuc6rCE65Ok66GcIOunjOuTpOyWtCDspJjshJwg6rOg66eI7JuMLiDrj4zslYTqsIDshJzrj4Qg7IS47IOB7JeQ7IScIOqwgOyepSDsgqzrnpHtlZjripQg7Jqw66as6rCAIOuQmOyekC4g7Jew7JWgIOu2gOyggeydhCDtla3sg4Eg7ZKI7J2AIOyxhOuhnCEKCuyCrOueke2VtCwg7Jew7J20IQ==';
+const letterText = () => new TextDecoder().decode(Uint8Array.from(atob(LETTER_B64), c=>c.charCodeAt(0)));
+let ending={}, endAsked=false;
+function lastDayDone(){ const ms=S.missions.filter(m=>m.day===DAYS[5]); return ms.length>0 && ms.every(m=>m.done); }
+function checkEnding(){
+  if(!S.loaded || !titleDone || !S.me || endAsked || ending[S.me] || !lastDayDone() || $('#endAsk')) return;
+  endAsked=true; setTimeout(showEndAsk, 2600);
+}
+function showEndAsk(){
+  if($('#endAsk')) return;
+  const el=document.createElement('div'); el.id='endAsk'; el.className='notewrap';
+  el.innerHTML=`<div class="dlg endq" role="dialog" aria-label="여행 종료"><span class="who-says">여행 가이드</span>
+    <div style="margin-bottom:12px">마지막 날 도장을 모두 찍었어요!<br>여행을 종료하고 소중한 일상으로 돌아갈까요?</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="endNo">아니요</button><button class="btn" data-act="endYes">▶ 네</button></div></div>`;
+  document.body.appendChild(el); beep('blip');
+}
+async function endYes(){
+  $('#endAsk')?.remove(); beep('level');
+  try{ await db.doc('ending/'+S.me).set({at:Date.now()}); }catch(e){}
+  const el=document.createElement('div'); el.id='endScene'; el.className='endscene';
+  el.innerHTML=`<div class="tbg"></div>
+    <div class="logo-sub">THE END</div>
+    <h2 class="logo">taipeikawaii<small>12.16 – 12.21</small></h2>
+    <div class="stage"><img class="chr" src="chars/daung-happy-c.png?v=2" alt="다웅이"><span class="mid"></span><img class="chr" src="chars/yeondung-happy-c.png?v=2" alt="연둥이"></div>
+    <div class="dlg" style="position:relative;left:auto;right:auto;bottom:auto;width:min(560px,100%)"><span class="who-says">여행 가이드</span>즐거운 여행이었어요! 이제 소중한 일상으로 돌아갈 시간이에요.<br>다음 여행에서 또 만나요 ♥</div>
+    ${S.me==='yeondung' ? `<button class="btn" data-act="openLetter">✉ 다웅이에게서 편지가 와 있어요</button>` : `<button class="btn ghost" data-act="endClose">닫기</button>`}`;
+  document.body.appendChild(el);
+}
+function openLetter(){
+  $('#endScene')?.remove();
+  const el=document.createElement('div'); el.id='letter'; el.className='notewrap letterwrap';
+  el.innerHTML=`<div class="envelope" data-act="unseal" role="button" aria-label="편지 열기">${ENV_SVG}<span>다웅이가 보낸 편지 · 눌러서 열기</span></div>`;
+  document.body.appendChild(el); beep('mail');
+}
+function unseal(){
+  const el=$('#letter'); if(!el) return;
+  beep('blip');
+  const paras=letterText().split('\n\n').map(t=>`<p>${esc(t)}</p>`).join('');
+  el.innerHTML=`<article class="paper" role="dialog" aria-label="다웅이의 편지">${paras}<p class="sign">— 다웅이가</p><button class="btn" data-act="letterClose">닫기</button></article>`;
+}
 
 /* ---------- 쪽지 ---------- */
 let sheetNotes=false, noteTab='in', seenNotes=null;
@@ -1224,7 +1290,7 @@ function onNotes(){
   flyEnvelope('in'); beep('mail');
   $('#mailPop')?.remove();
   const pop=document.createElement('div'); pop.id='mailPop'; pop.className='mailpop'; pop.setAttribute('role','status');
-  pop.innerHTML=`<div class="mp"><img src="chars/${PEOPLE[n.from]?n.from:'daung'}-bounce.png?v=2" alt=""><div><b>✉ 쪽지 도착!</b><div>${esc(nm(n.from))}에게서 쪽지가 날아왔어요.</div></div></div><div class="row"><button class="btn" data-act="readNote" data-id="${n.id}">열어 보기</button><button class="btn ghost" data-act="popClose">나중에</button></div>`;
+  pop.innerHTML=`<div class="mp"><img src="${cs(`chars/${PEOPLE[n.from]?n.from:'daung'}-bounce.png?v=2`)}" alt=""><div><b>✉ 쪽지 도착!</b><div>${esc(nm(n.from))}에게서 쪽지가 날아왔어요.</div></div></div><div class="row"><button class="btn" data-act="readNote" data-id="${n.id}">열어 보기</button><button class="btn ghost" data-act="popClose">나중에</button></div>`;
   setTimeout(()=>document.body.appendChild(pop), 700);
 }
 function openWho(){
@@ -1233,7 +1299,7 @@ function openWho(){
     <div class="pick-row" style="justify-content:center">${pickButtons()}</div></div></div>`;
 }
 function pickButtons(){
-  return peopleIds().map(id=>`<button class="pickbtn ${id===S.me?'last':''}" data-act="pickWho" data-id="${id}"><img class="i" src="chars/${id}-idle.png?v=2" alt=""><img class="h" src="chars/${id}-happy.png?v=2" alt="">${esc(nm(id))}</button>`).join('');
+  return peopleIds().map(id=>`<button class="pickbtn ${id===S.me?'last':''}" data-act="pickWho" data-id="${id}"><img class="i" src="${cs(`chars/${id}-idle.png?v=2`)}" alt=""><img class="h" src="${cs(`chars/${id}-happy.png?v=2`)}" alt="">${esc(nm(id))}</button>`).join('');
 }
 function choose(id){
   if(!PEOPLE[id]) return;
@@ -1293,7 +1359,7 @@ async function login(id,pw){
 function askPassword(id){
   return new Promise(res=>{
     const box=$('#pwBox');
-    box.innerHTML=`<form class="pwcard" id="pwForm"><div class="who2"><img src="chars/${id}-idle.png?v=2" alt="">${esc(nm(id))}로 접속</div>
+    box.innerHTML=`<form class="pwcard" id="pwForm"><div class="who2"><img src="${cs(`chars/${id}-idle.png?v=2`)}" alt="">${esc(nm(id))}로 접속</div>
       <label class="eyebrow" for="pwIn">${esc(nm(id))} 비밀번호</label>
       <input id="pwIn" type="password" autocomplete="current-password" required>
       <div class="note" id="pwMsg">처음 접속이면 지금 적는 비밀번호가 ${esc(nm(id))} 비밀번호로 정해져요.</div>
@@ -1354,14 +1420,14 @@ function closeTitle(){
 }
 function titleInit(){
   $('#stage').innerHTML = '<img class="chr" id="chr-daung" src="chars/daung-idle.png?v=2" alt="다웅이"><span class="mid"></span><img class="chr" id="chr-yeondung" src="chars/yeondung-idle.png?v=2" alt="연둥이">';
-  ['daung','yeondung'].forEach(id=>['idle','bounce','happy','walk'].forEach(f=>{ const i=new Image(); i.src=`chars/${id}-${f}.png?v=2`; }));
+  ['daung','yeondung'].forEach(id=>['idle','bounce','happy','walk'].forEach(f=>{ [`chars/${id}-${f}.png?v=2`,`chars/${id}-${f}-c.png?v=2`].forEach(u=>{ const i=new Image(); i.src=u; }); }));
   ['day1','day2','day3','day4','day5','day6','daung','yeondung'].forEach(f=>{ const i=new Image(); i.src=`stamps/${f}.png${f==="yeondung"?"?v=2":""}`; });
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     let tick=0;
     stageTimer=setInterval(()=>{ tick++;
       ['daung','yeondung'].forEach((id,k)=>{ const el=$('#chr-'+id); if(!el) return;
-        const f = stageHappy[id] ? 'happy' : ((tick+k)%2 ? 'bounce' : 'idle'); el.src=`chars/${id}-${f}.png?v=2`; });
-      const lb=$('#loadbox'); if(lb && !lb.hidden){ $('#wA').src=`chars/daung-${tick%2?'walk':'idle'}.png?v=2`; $('#wB').src=`chars/yeondung-${tick%2?'idle':'walk'}.png?v=2`; }
+        const f = stageHappy[id] ? 'happy' : ((tick+k)%2 ? 'bounce' : 'idle'); el.src=cs(`chars/${id}-${f}.png?v=2`); });
+      const lb=$('#loadbox'); if(lb && !lb.hidden){ $('#wA').src=cs(`chars/daung-${tick%2?'walk':'idle'}.png?v=2`); $('#wB').src=cs(`chars/yeondung-${tick%2?'idle':'walk'}.png?v=2`); }
     }, 380);
   }
   $('#startBtn').addEventListener('click', startGame);
@@ -1512,6 +1578,7 @@ async function startData(){
     }, err=>{ done(name); toast('일부 내용을 불러오지 못했어요.'); });
   }
   db.doc('settings/trip').onSnapshot(s=>{ S.set=s.data()||{}; update(); }, ()=>{});
+  db.collection('ending').onSnapshot(q=>{ ending=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); update(); }, ()=>{});
 }
 function boot(){
   setTab();
