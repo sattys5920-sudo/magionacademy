@@ -117,6 +117,23 @@ label.lb{display:block;font-size:11px;font-weight:700;color:var(--accent);margin
   .win .body{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 }
 
+/* wishlist */
+.wcats{display:flex;gap:6px;flex-wrap:wrap}
+.wcat{border:2px solid var(--ink);background:var(--solid);color:var(--muted);font-weight:700;font-size:12px;padding:4px 10px;min-height:34px}
+.wcat[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+.wcat[aria-pressed="true"]::before{content:"▶ ";font-size:9px}
+.wbox{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+ul.wl{list-style:none;margin:0;padding:0}
+ul.wl li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:2px dashed var(--line)}
+ul.wl li:first-child{border-top:0}
+.wt{font-size:14px;overflow-wrap:anywhere}
+li.done .wt{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+.ck{appearance:none;-webkit-appearance:none;width:24px;height:24px;flex:none;border:2px solid var(--ink);background:var(--solid);display:grid;place-items:center;margin:0;cursor:pointer}
+.ck:checked{background:#FFE3EA}
+.ck:checked::after{content:"";width:13px;height:11px;background:var(--heart);-webkit-mask:var(--heart-svg) center/contain no-repeat;mask:var(--heart-svg) center/contain no-repeat}
+.xb{border:2px solid transparent;background:transparent;color:var(--muted);width:32px;height:32px;flex:none;font-size:16px}
+.xb.armed{background:var(--warn);color:#fff;width:auto;padding:0 8px;font-size:11px}
+
 /* dates */
 .month{font-weight:700;color:var(--accent);font-size:12px;margin:4px 0 -4px}
 .dcard{display:flex;gap:10px;align-items:flex-start;padding:10px;text-align:left;width:100%;cursor:pointer}
@@ -173,6 +190,7 @@ label.lb{display:block;font-size:11px;font-weight:700;color:var(--accent);margin
     <nav class="icons" aria-label="앱">
       <a class="app" href="../taipei/"><span class="ic"><img src="app-taipei.png?v=1" alt=""></span><span>taipeikawaii</span></a>
       <button class="app" data-act="openDates" type="button"><span class="ic" style="background:#FFE3EA"><svg class="px" viewBox="0 0 10 10" aria-hidden="true"><path fill="#1E2A4A" d="M1 1h8v8H1z"/><path fill="#FFFBEA" d="M2 3h6v5H2z"/><path fill="#FF4F81" d="M1 1h8v2H1z"/><path fill="#1E2A4A" d="M3 0h1v2H3zM6 0h1v2H6z"/><path fill="#FF4F81" d="M3 4h1v1H3zM5 4h1v1H5zM3 5h3v1H3zM4 6h1v1H4z"/></svg></span><span>데이트 기록</span></button>
+      <button class="app" data-act="openWish" type="button"><span class="ic" style="background:#E3F6EA"><svg class="px" viewBox="0 0 10 10" aria-hidden="true"><path fill="#1E2A4A" d="M1 1h8v8H1z"/><path fill="#FFFBEA" d="M2 2h6v6H2z"/><path fill="#2FA36B" d="M2 3h1v1H2zM3 4h1v1H3zM4 3h1v1H4zM5 2h1v1H5z"/><path fill="#1E2A4A" d="M6 3h2v1H6zM2 6h1v1H2zM4 6h4v1H4z"/><path fill="#FF4F81" d="M7 0h1v1H7zM6 1h3v1H6z"/></svg></span><span>위시리스트</span></button>
       <button class="app" data-act="openAlbum" type="button"><span class="ic" style="background:#FFF1B8"><svg class="px" viewBox="0 0 10 10" aria-hidden="true"><path fill="#1E2A4A" d="M0 2h10v7H0z"/><path fill="#CDEBFF" d="M1 3h8v5H1z"/><path fill="#FFD23F" d="M6 4h2v1H6z"/><path fill="#2F7FC4" d="M1 7h3V6h1V5h1v1h1v1h2v1H1z"/><path fill="#1E2A4A" d="M2 1h3v1H2z"/></svg></span><span>사진첩</span></button>
       <button class="app" data-act="lock" type="button"><span class="ic" style="background:#EAF5FC"><svg class="px" viewBox="0 0 10 10" aria-hidden="true"><path fill="#1E2A4A" d="M3 1h4v1H3zM2 2h1v3H2zM7 2h1v3H7zM1 5h8v5H1z"/><path fill="#FFD23F" d="M4 6h2v2H4z"/></svg></span><span>잠그기</span></button>
     </nav>
@@ -211,7 +229,9 @@ tick(); setInterval(tick, 15000);
 
 /* ---------- firebase ---------- */
 let auth=null, rtdb=null, me=null;
-const S={dates:{}, photos:{}};
+const S={dates:{}, photos:{}, wish:{}};
+const WCATS=['가고 싶은 곳','먹고 싶은 것','하고 싶은 것','갖고 싶은 것'];
+let wishCat=WCATS[0];
 let subs=[];
 if(FB){
   try{
@@ -249,7 +269,7 @@ function renderPw(id){
     }
   });
 }
-function showLock(){ subs.forEach(u=>{ try{u();}catch(e){} }); subs=[]; S.dates={}; S.photos={}; $('#home').hidden=true; $('#lock').hidden=false; $('#layer').innerHTML=''; renderPick(); }
+function showLock(){ subs.forEach(u=>{ try{u();}catch(e){} }); subs=[]; S.dates={}; S.photos={}; S.wish={}; $('#home').hidden=true; $('#lock').hidden=false; $('#layer').innerHTML=''; renderPick(); }
 
 /* ---------- home ---------- */
 function showHome(){
@@ -258,6 +278,7 @@ function showHome(){
   const hi = h<6?'늦은 밤이에요':h<11?'좋은 아침이에요':h<17?'좋은 오후예요':h<22?'좋은 저녁이에요':'오늘 하루도 수고했어요';
   $('#hello').innerHTML=`<img src="${body(me,'happy')}" alt=""><div><b>${esc(hi)}, ${esc(nm(me))}!</b><div class="meta" id="helloSub">${esc(nm(me==='daung'?'yeondung':'daung'))}와 함께 쌓은 기록을 열어 보세요.</div></div>`;
   subs.push(FB.onValue(R('dates'), sn=>{ S.dates=sn.val()||{}; refresh(); }, e=>toast('기록을 불러오지 못했어요.')));
+  subs.push(FB.onValue(R('wish'), sn=>{ S.wish=sn.val()||{}; refresh(); }, ()=>{}));
   subs.push(FB.onValue(R('photos'), sn=>{ S.photos=sn.val()||{}; refresh(); }, ()=>{}));
 }
 function refresh(){
@@ -327,6 +348,30 @@ function renderView(){
           ${ph.length?`<span class="thumbs">${ph.slice(0,4).map(p=>`<img src="${thumb(p.pid)}" alt="" loading="lazy">`).join('')}</span>`:''}</span>
           ${PEOPLE[d.by]?`<img class="by" src="${face(d.by)}" alt="${esc(nm(d.by))}">`:''}</button>`; }).join('')
       : `<div class="empty card"><b>아직 기록이 없어요</b>「＋ 새 데이트 기록」으로 오늘의 데이트를 남겨 보세요.</div>`);
+  } else if(view.kind==='wish'){
+    title.textContent='위시리스트'; back.innerHTML='';
+    if(!B.querySelector('#wForm')){
+      B.innerHTML=`<form id="wForm" class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div class="wcats" id="wCats"></div>
+          <div class="row"><input id="wText" type="text" class="grow" maxlength="80" placeholder="예: 제주도 가서 한라봉 먹기" autocomplete="off"><button class="btn" type="submit">추가</button></div>
+        </form>
+        <div id="wList" style="display:flex;flex-direction:column;gap:12px"></div>`;
+      $('#wForm').addEventListener('submit', async e=>{
+        e.preventDefault(); const v=$('#wText').value.trim(); if(!v) return;
+        try{ await FB.set(FB.push(R('wish')),{text:v, cat:wishCat, done:false, by:me, at:Date.now()}); $('#wText').value=''; $('#wText').focus(); }
+        catch(err){ toast('추가하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+      });
+    }
+    $('#wCats').innerHTML=WCATS.map(c=>`<button type="button" class="wcat" data-act="wCat" data-c="${esc(c)}" aria-pressed="${c===wishCat}">${esc(c)}</button>`).join('');
+    const all=Object.entries(S.wish).map(([id,w])=>({id,...w}));
+    const todo=all.filter(w=>!w.done).sort((a,b)=>(a.at||0)-(b.at||0)), done=all.filter(w=>w.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+    const row=w=>`<li class="${w.done?'done':''}"><input type="checkbox" class="ck" data-act="wToggle" data-id="${w.id}" ${w.done?'checked':''} aria-label="${esc(w.text)}">
+      <div class="grow"><div class="wt">${esc(w.text)}</div><div class="meta">${w.done?`${esc(nm(w.doneBy))}가 체크${w.doneAt?' · '+new Date(w.doneAt).toLocaleDateString('ko-KR'):''}`:`${esc(nm(w.by))}의 위시`}</div></div>
+      <button class="xb" data-act="wDel" data-id="${w.id}" type="button" aria-label="지우기">×</button></li>`;
+    const groups=WCATS.map(c=>[c,todo.filter(w=>(w.cat||WCATS[2])===c)]).filter(g=>g[1].length);
+    $('#wList').innerHTML = (todo.length ? groups.map(([c,ws])=>`<div class="card wbox"><div class="month">${esc(c)} · ${ws.length}</div><ul class="wl">${ws.map(row).join('')}</ul></div>`).join('')
+        : `<div class="empty card"><b>위시리스트가 비어 있어요</b>둘이 하고 싶은 걸 하나씩 적어 보세요.</div>`)
+      + (done.length ? `<div class="card wbox"><div class="month">이룬 것 ♥ ${done.length}</div><ul class="wl">${done.map(row).join('')}</ul></div>` : '');
   } else if(view.kind==='album'){
     title.textContent='사진첩'; back.innerHTML='';
     const all=Object.entries(S.photos).map(([pid,p])=>({pid,...p})).sort((a,b)=>(S.dates[b.date]?.date||'').localeCompare(S.dates[a.date]?.date||'')||(b.at||0)-(a.at||0));
@@ -399,6 +444,10 @@ document.addEventListener('click', async e=>{
   if(a==='lock'){ try{ await FB.signOut(auth); }catch(err){} return; }
   if(a==='openDates'){ openWin('데이트 기록','dates'); return; }
   if(a==='openAlbum'){ openWin('사진첩','album'); return; }
+  if(a==='openWish'){ openWin('위시리스트','wish'); return; }
+  if(a==='wCat'){ wishCat=t.dataset.c; renderView(); $('#wText')?.focus(); return; }
+  if(a==='wToggle'){ const on=t.checked; try{ await FB.update(R('wish/'+t.dataset.id), on?{done:true,doneBy:me,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null}); if(on) toast('위시 하나를 이뤘어요 ♥'); }catch(err){ toast('저장하지 못했어요.'); } return; }
+  if(a==='wDel'){ arm(t, async ()=>{ try{ await FB.remove(R('wish/'+t.dataset.id)); }catch(err){ toast('지우지 못했어요.'); } }); return; }
   if(a==='closeWin'){ if(e.target===t || t.classList.contains('x')) closeWin(); return; }
   if(a==='newDate'){ view.kind='new'; $('#winBody').innerHTML=''; renderView(); return; }
   if(a==='openDate'){ view.kind='date'; view.id=t.dataset.id; view.edit=false; renderView(); return; }
